@@ -23,7 +23,7 @@ export type TerminalRecord = {
 export type MobileTerminalSessionTab = Partial<
   Pick<
     RuntimeMobileSessionTerminalTab,
-    'customTitle' | 'quickCommandLabel' | 'aiVaultTitle' | 'generatedTitle'
+    'customTitle' | 'quickCommandLabel' | 'aiVaultTitle' | 'generatedTitle' | 'sessionStatus'
   >
 > & {
   type: 'terminal'
@@ -160,6 +160,7 @@ function mobileSessionTabEqual(
         a.generatedTitle === b.generatedTitle &&
         a.unread === b.unread &&
         JSON.stringify(a.agentStatus ?? null) === JSON.stringify(b.agentStatus ?? null) &&
+        JSON.stringify(a.sessionStatus ?? null) === JSON.stringify(b.sessionStatus ?? null) &&
         JSON.stringify(a.nativeChatIdentity ?? null) ===
           JSON.stringify(b.nativeChatIdentity ?? null) &&
         mobileTerminalThemesEqual(a.terminalTheme, b.terminalTheme)

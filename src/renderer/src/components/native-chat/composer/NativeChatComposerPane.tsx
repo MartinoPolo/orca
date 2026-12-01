@@ -67,7 +67,8 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       inputOwnedByCard = false,
       notices: chatNotices,
       workspacePending: pending = false,
-      launchPrompt
+      launchPrompt,
+      statusFooter
     },
     ref
   ): React.JSX.Element {
@@ -358,7 +359,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       flushPendingAttachments: attachments.flushPendingAttachments
     })
 
-    const workspace = { terminalTabId, structuredTransport, isWorking }
+    const workspace = { terminalTabId, structuredTransport, isWorking, statusFooter }
     const workspaceFooter =
       editSession || launchPrompt ? undefined : <NativeChatComposerWorkspace {...workspace} />
     return (

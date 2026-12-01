@@ -279,6 +279,7 @@ export function projectRuntimeMobileSessionTabs(
       typeof rawTurnCompletedAt === 'number' && Number.isFinite(rawTurnCompletedAt)
         ? rawTurnCompletedAt
         : undefined
+    const sessionStatus = host.getSessionStatus?.(paneKey)
     // A window themes its rows; without one (a server), the host's own palette does.
     const terminalTheme = tab.terminalTheme ?? host.hostTerminalTheme?.()
     tabs.push({
@@ -297,6 +298,7 @@ export function projectRuntimeMobileSessionTabs(
       ...(launchAgent ? { launchAgent } : {}),
       ...clientAgentStatus,
       ...(turnCompletedAt !== undefined ? { turnCompletedAt } : {}),
+      ...(sessionStatus ? { sessionStatus } : {}),
       ...(tab.parentLayout ? { parentLayout: tab.parentLayout } : {}),
       ...(tab.startupCwd ? { startupCwd: tab.startupCwd } : {}),
       ...(tab.color != null ? { color: tab.color } : {}),

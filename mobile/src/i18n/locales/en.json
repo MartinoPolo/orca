@@ -4192,6 +4192,17 @@
       "always": "Always allow {{server}}",
       "deny": "Deny",
       "thisServer": "this server"
+    },
+    "sessionStatus": {
+      "workAccount": "Work account",
+      "personalAccount": "Personal account",
+      "waiting": "{{count}} waiting",
+      "copySessionId": "Copy session id",
+      "copied": "Copied",
+      "contextLabel": "{{tokens}} tokens, {{percent}}% of the way to compaction",
+      "openUsage": "Open the Claude usage page",
+      "fiveHourShort": "5h",
+      "sevenDayShort": "7d"
     }
   },
   "sourceControl": {

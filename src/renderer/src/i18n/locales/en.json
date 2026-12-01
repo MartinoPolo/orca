@@ -22915,6 +22915,32 @@
         "sampleCall": "Sample call",
         "sampleNote": "Starts a real run",
         "send": "Send"
+      },
+      "sessionStatus": {
+        "quotaResets": "{{percent}}% · resets in {{countdown}}",
+        "untitledSession": "Untitled session",
+        "account": "Account",
+        "accountWork": "Work",
+        "accountPersonal": "Personal",
+        "context": "Context",
+        "contextExact": "{{used}} / {{compactAt}} to compaction ({{window}} window)",
+        "fiveHourQuota": "5-hour quota",
+        "weeklyQuota": "Weekly quota",
+        "quotaReading": "Quota reading",
+        "minutesOld": "{{minutes}}m old",
+        "compactions": "Compactions",
+        "compactionsLast": "{{count}} · last {{age}} ago",
+        "lastSummary": "Last compaction summary:",
+        "openQuota": "{{name}} quota {{percent}}% used. Open usage page",
+        "waiting": "{{count}} waiting",
+        "details": "Session details",
+        "workAccount": "Work account",
+        "personalAccount": "Personal account",
+        "openQuestions": "{{count}} waiting. Open questions",
+        "copySessionId": "Copy session id",
+        "contextTitle": "{{percent}}% of the way to compaction",
+        "fiveHourShort": "5h",
+        "sevenDayShort": "7d"
       }
     },
     "tab": {

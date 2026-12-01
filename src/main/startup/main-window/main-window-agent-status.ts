@@ -7,6 +7,10 @@ import { stopSyntheticTitleSpinnerTimer } from './synthetic-title-runtime'
 import { mainProcessState as state } from '../main-process-state'
 import { pickHostTurnEnd } from '../../../shared/agent-status/contracts/agent-status-types'
 import { cliWriterTopology } from '../../agent-hooks/server/cli-writer-topology'
+import { subscribeAgentSessionStatus } from '../../agent-hooks/session-status-file/agent-session-status-files'
+
+// The status files' listener set outlives windows; each window installs and drops its own.
+let unsubscribeSessionStatus: (() => void) | null = null
 
 export type MainWindowAgentStatusOptions = {
   window: BrowserWindow
@@ -130,6 +134,12 @@ export function installMainWindowAgentStatusListeners(options: MainWindowAgentSt
     state.mainWindow?.webContents.send('agentStatus:clear', clear)
     getDashboardPopoutWindow()?.webContents.send('agentStatus:clear', clear)
   })
+  unsubscribeSessionStatus?.()
+  unsubscribeSessionStatus = subscribeAgentSessionStatus((change) => {
+    if (!state.mainWindow?.isDestroyed()) {
+      state.mainWindow?.webContents.send('agentSessionStatus:set', change)
+    }
+  })
   setMigrationUnsupportedPtyListener((event) => {
     if (state.mainWindow?.isDestroyed()) {
       return
@@ -149,6 +159,8 @@ export function clearMainWindowAgentStatusListeners(): void {
   agentHookServer.setListener(null)
   agentHookServer.setPaneStatusClearListener(null)
   setMigrationUnsupportedPtyListener(null)
+  unsubscribeSessionStatus?.()
+  unsubscribeSessionStatus = null
   // Stop the timer only; retained working entries resume on reopened show without hook replay.
   stopSyntheticTitleSpinnerTimer()
 }

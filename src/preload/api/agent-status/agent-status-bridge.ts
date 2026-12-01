@@ -9,6 +9,7 @@ import type { AgentInterruptInferenceRequest } from '../../../shared/agent-statu
 import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agent-status/lifecycle/agent-question-answered-intent'
 import type { AgentListVerdictUpdate } from '../../../shared/agent-status/presentation/agent-list-status'
 import type { PreloadApi } from '../../api-types'
+import type { AgentSessionStatusChange } from '../../../shared/agent-status-file/agent-status-file'
 
 export const agentStatusApi = {
   onSet: (callback: (data: AgentStatusIpcPayload) => void): (() => void) => {
@@ -70,6 +71,14 @@ export const agentStatusApi = {
   hasRestartOffers: (): Promise<boolean> => ipcRenderer.invoke('agentStatus:hasRestartOffers'),
   getMigrationUnsupportedSnapshot: (): Promise<MigrationUnsupportedPtyEntry[]> =>
     ipcRenderer.invoke('agentStatus:getMigrationUnsupportedSnapshot'),
+  onSessionStatus: (callback: (change: AgentSessionStatusChange) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, change: AgentSessionStatusChange) =>
+      callback(change)
+    ipcRenderer.on('agentSessionStatus:set', listener)
+    return () => ipcRenderer.removeListener('agentSessionStatus:set', listener)
+  },
+  getSessionStatusSnapshot: (): Promise<AgentSessionStatusChange[]> =>
+    ipcRenderer.invoke('agentSessionStatus:getSnapshot'),
   drop: (paneKey: string): void => {
     ipcRenderer.send('agentStatus:drop', paneKey)
   },
