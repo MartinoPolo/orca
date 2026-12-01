@@ -75,10 +75,11 @@ export function SessionPriorityBadge({
 }: {
   priority: SessionPriority
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <Badge
       variant={PRIORITY_VARIANTS[priority]}
-      aria-label={translate('sessionAttention.priority.aria', 'Priority P{{priority}}', {
+      aria-label={t('sessionAttention.priority.aria', 'Priority P{{priority}}', {
         priority
       })}
     >
@@ -123,12 +124,11 @@ export function SessionWorkPriorityShiftChip({
 }
 
 export function SessionSavedMarker({ color }: { color: SessionSavedColor }): React.JSX.Element {
+  const t = useTranslate()
   const label = savedColorLabel(color)
-  const accessibleLabel = translate(
-    'sessionAttention.savedMarker.aria',
-    'Saved for later, {{color}}',
-    { color: label.toLowerCase() }
-  )
+  const accessibleLabel = t('sessionAttention.savedMarker.aria', 'Saved for later, {{color}}', {
+    color: label.toLowerCase()
+  })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -142,7 +142,7 @@ export function SessionSavedMarker({ color }: { color: SessionSavedColor }): Rea
         </span>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        {translate('sessionAttention.savedMarker.tooltip', 'Saved for later · {{color}}', {
+        {t('sessionAttention.savedMarker.tooltip', 'Saved for later · {{color}}', {
           color: label
         })}
       </TooltipContent>
@@ -157,11 +157,10 @@ export function SessionUnreadDot({
   sessionName: string
   onMarkRead: () => void
 }): React.JSX.Element {
-  const label = translate(
-    'sessionAttention.unread.markRead.aria',
-    'Unread — mark read: {{sessionName}}',
-    { sessionName }
-  )
+  const t = useTranslate()
+  const label = t('sessionAttention.unread.markRead.aria', 'Unread — mark read: {{sessionName}}', {
+    sessionName
+  })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -179,7 +178,7 @@ export function SessionUnreadDot({
         </button>
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={4}>
-        {translate('sessionAttention.unread.markRead.tooltip', 'Mark read')}
+        {t('sessionAttention.unread.markRead.tooltip', 'Mark read')}
       </TooltipContent>
     </Tooltip>
   )
@@ -210,11 +209,12 @@ export function SessionAttentionMenuItems({
   onPriorityChange,
   onSavedColorChange
 }: SessionAttentionMenuItemsProps): React.JSX.Element {
+  const t = useTranslate()
   return sessionIdentity ? (
     <>
       <ContextMenuSub>
         <ContextMenuSubTrigger>
-          {translate('sessionAttention.contextMenu.priority', 'Priority')}
+          {t('sessionAttention.contextMenu.priority', 'Priority')}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
           <ContextMenuRadioGroup
@@ -230,7 +230,7 @@ export function SessionAttentionMenuItems({
               <ContextMenuRadioItem key={value} value={String(value)}>
                 <SessionPriorityBadge priority={value} />
                 {value === DEFAULT_SESSION_PRIORITY
-                  ? translate('sessionAttention.priority.default', 'Default')
+                  ? t('sessionAttention.priority.default', 'Default')
                   : null}
               </ContextMenuRadioItem>
             ))}
@@ -239,7 +239,7 @@ export function SessionAttentionMenuItems({
       </ContextMenuSub>
       <ContextMenuSub>
         <ContextMenuSubTrigger>
-          {translate('sessionAttention.contextMenu.savedMarker', 'Saved marker')}
+          {t('sessionAttention.contextMenu.savedMarker', 'Saved marker')}
         </ContextMenuSubTrigger>
         <ContextMenuSubContent>
           <ContextMenuRadioGroup
@@ -263,7 +263,7 @@ export function SessionAttentionMenuItems({
               <ContextMenuSeparator />
               <ContextMenuItem onSelect={() => onSavedColorChange(sessionIdentity, null)}>
                 <BookmarkX />
-                {translate('sessionAttention.contextMenu.removeSavedMarker', 'Remove saved marker')}
+                {t('sessionAttention.contextMenu.removeSavedMarker', 'Remove saved marker')}
               </ContextMenuItem>
             </>
           ) : null}
@@ -272,7 +272,7 @@ export function SessionAttentionMenuItems({
     </>
   ) : (
     <ContextMenuItem disabled>
-      {translate(
+      {t(
         'sessionAttention.contextMenu.preferencesUnavailable',
         'Session preferences unavailable until the provider reports a stable session identity'
       )}
@@ -321,6 +321,7 @@ export const SessionAttentionContextMenu: React.ForwardRefExoticComponent<
     },
     forwardedRef
   ): React.JSX.Element {
+    const t = useTranslate()
     const restoreFocus = (): void => {
       requestAnimationFrame(() => triggerRef.current?.focus({ preventScroll: true }))
     }
@@ -332,7 +333,7 @@ export const SessionAttentionContextMenu: React.ForwardRefExoticComponent<
         </ContextMenuTrigger>
         <ContextMenuContent
           className="w-56"
-          aria-label={translate(
+          aria-label={t(
             'sessionAttention.contextMenu.aria',
             'Session actions for {{sessionName}}',
             { sessionName }
@@ -356,8 +357,8 @@ export const SessionAttentionContextMenu: React.ForwardRefExoticComponent<
           >
             {unread ? <BellOff /> : <Bell />}
             {unread
-              ? translate('sessionAttention.contextMenu.markRead', 'Mark read')
-              : translate('sessionAttention.contextMenu.markUnread', 'Mark unread')}
+              ? t('sessionAttention.contextMenu.markRead', 'Mark read')
+              : t('sessionAttention.contextMenu.markUnread', 'Mark unread')}
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>

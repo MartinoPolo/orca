@@ -9,10 +9,10 @@ import {
   isProfileAgent,
   type ProfileAgent
 } from '../../../shared/agent-launch-profile-agents'
-import {
+import type {
   prepareLocalCommitMessageAgentEnv,
-  type CommitMessageAgentEnvironmentResolvers,
-  type CommitMessageAgentRuntimeTarget
+  CommitMessageAgentEnvironmentResolvers,
+  CommitMessageAgentRuntimeTarget
 } from './commit-message-agent-environment'
 
 type ProfileSettings = Partial<Pick<GlobalSettings, 'claudeLaunchProfiles' | 'piLaunchProfiles'>>
@@ -61,15 +61,17 @@ export async function prepareSourceControlGenerationEnvironment(args: {
   settings: ProfileSettings
   resolvers: CommitMessageAgentEnvironmentResolvers | undefined
   target?: CommitMessageAgentRuntimeTarget
+  /** prepareLocalCommitMessageAgentEnv, injected so its blocking shell-config read stays charged to the IPC or runtime caller. */
+  prepareLocalAgentEnvironment: typeof prepareLocalCommitMessageAgentEnv
 }): Promise<SourceControlGenerationEnvironment> {
-  const { params, resolvers, target } = args
+  const { params, resolvers, target, prepareLocalAgentEnvironment } = args
   const selection = findRepositoryLaunchProfile(args.settings, args.repoAi, params.agentId)
   if (!selection.ok) {
     return selection
   }
   const { profile, agent } = selection
   if (!profile || !agent) {
-    const localEnv = await prepareLocalCommitMessageAgentEnv(params.agentId, resolvers, target)
+    const localEnv = await prepareLocalAgentEnvironment(params.agentId, resolvers, target)
     return localEnv.ok
       ? { ok: true, params, ...(localEnv.env ? { env: localEnv.env } : {}) }
       : localEnv
@@ -81,7 +83,7 @@ export async function prepareSourceControlGenerationEnvironment(args: {
     }
   }
   // The profile pins its own account root, so managed-account routing is skipped as for terminals.
-  const baseEnv = await prepareLocalCommitMessageAgentEnv(
+  const baseEnv = await prepareLocalAgentEnvironment(
     params.agentId,
     resolvers?.resolveBaseEnvironment
       ? { resolveBaseEnvironment: resolvers.resolveBaseEnvironment }

@@ -6,10 +6,7 @@ import {
 } from '@/attention/session-attention-identity'
 import type { AppState } from '../../types'
 import type { AgentStatusEntry } from '../../../../../shared/agent-status/contracts/agent-status-types'
-import {
-  getRepoExecutionHostId,
-  getSettingsFocusedExecutionHostId
-} from '../../../../../shared/execution-host/execution-host'
+import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type {
   SessionAttentionEpisodeKind,
   SessionAttentionMetadata
@@ -68,11 +65,7 @@ function resolveEntryIdentity(state: AppState, entry: AgentStatusEntry) {
               (!worktree.hostId || getRepoExecutionHostId(candidate) === worktree.hostId)
           )
         : undefined
-      return resolveSessionAttentionWorkspaceFallback({
-        worktree,
-        repo,
-        defaultHostId: getSettingsFocusedExecutionHostId(state.settings)
-      })
+      return resolveSessionAttentionWorkspaceFallback({ worktree, repo })
     }
   })
 }

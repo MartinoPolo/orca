@@ -4,6 +4,7 @@ import {
   type FileLinkSystemAppKind
 } from '../../../../../../shared/file-link-system-app-kinds'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { SettingsRow, SettingsSegmentedControl } from '../../form-controls/SettingsFormControls'
 import { SettingsGroupSubsection } from '../../section-layout/SettingsGroup'
 
@@ -34,17 +35,15 @@ export function BrowserFileLinkTargetRows({
   settings,
   updateSettings
 }: BrowserFileLinkTargetRowsProps): React.JSX.Element {
+  const t = useTranslate()
   const systemAppKinds = settings.fileLinkSystemAppKinds ?? FILE_LINK_SYSTEM_APP_KINDS
-  const title = translate('auto.components.settings.BrowserFileLinkTargetRows.title', 'File links')
-  const description = translate(
+  const title = t('auto.components.settings.BrowserFileLinkTargetRows.title', 'File links')
+  const description = t(
     'auto.components.settings.BrowserFileLinkTargetRows.description',
     'Where clicked file paths open by kind. Text files always open in Orca; Shift+Cmd/Ctrl-click opens the other destination.'
   )
-  const orcaLabel = translate(
-    'auto.components.settings.BrowserFileLinkTargetRows.orcaLabel',
-    'Orca'
-  )
-  const systemLabel = translate(
+  const orcaLabel = t('auto.components.settings.BrowserFileLinkTargetRows.orcaLabel', 'Orca')
+  const systemLabel = t(
     'auto.components.settings.BrowserFileLinkTargetRows.systemLabel',
     'Default app'
   )

@@ -279,8 +279,7 @@ function projectThreads(inputs: ActivityThreadInputs, mode: ActivityThreadMode):
       liveAgentByPaneKey: build.liveAgentByPaneKey,
       paneEntryByPaneKey: build.paneEntryByPaneKey,
       generatedTitlesEnabled,
-      sessionAttentionMetadataByIdentity: inputs.storeData.sessionAttentionMetadataByIdentity,
-      defaultHostId: inputs.storeData.defaultHostId
+      sessionAttentionMetadataByIdentity: inputs.storeData.sessionAttentionMetadataByIdentity
     },
     projection.cache
   )

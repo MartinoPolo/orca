@@ -9,7 +9,6 @@ import type {
   ActivityLiveAgentSnapshot,
   AgentPaneThread
 } from './activity-thread-types'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { SessionAttentionMetadata } from '../../../../../shared/session-attention'
 import {
   withSessionAttention,
@@ -184,15 +183,13 @@ export function buildAgentPaneThreads(
     liveAgentByPaneKey: Record<string, ActivityLiveAgentSnapshot>
     paneEntryByPaneKey?: Record<string, AgentStatusEntry>
     sessionAttentionMetadataByIdentity?: Record<string, SessionAttentionMetadata>
-    defaultHostId?: ExecutionHostId
     generatedTitlesEnabled?: boolean
   },
   reuseCache?: AgentPaneThreadReuseCache
 ): AgentPaneThread[] {
   const generatedTitlesEnabled = args.generatedTitlesEnabled === true
   const sessionAttention: SessionAttentionInputs = {
-    metadataByIdentity: args.sessionAttentionMetadataByIdentity,
-    defaultHostId: args.defaultHostId
+    metadataByIdentity: args.sessionAttentionMetadataByIdentity
   }
   // Panes list in first-event order, then live-only panes in live order.
   const eventsByPaneKey = new Map<string, ActivityEvent[]>()
@@ -214,8 +211,7 @@ export function buildAgentPaneThreads(
   // A thread depends only on its pane's inputs, so unchanged panes keep their thread without rebuilding it.
   const reusable =
     reuseCache?.generatedTitlesEnabled === generatedTitlesEnabled &&
-    reuseCache.sessionAttention?.metadataByIdentity === sessionAttention.metadataByIdentity &&
-    reuseCache.sessionAttention?.defaultHostId === sessionAttention.defaultHostId
+    reuseCache.sessionAttention?.metadataByIdentity === sessionAttention.metadataByIdentity
   const nextByPaneKey = new Map<string, PaneThreadInputs & { thread: AgentPaneThread }>()
   const changedPaneKeys = reuseCache?.trackChanges ? new Set<string>() : null
   let keptPaneCount = 0

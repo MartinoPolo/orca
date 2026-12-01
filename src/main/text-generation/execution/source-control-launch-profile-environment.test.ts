@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { prepareSourceControlGenerationEnvironment } from './source-control-launch-profile-environment'
+import { prepareLocalCommitMessageAgentEnv } from './commit-message-agent-environment'
 
 const workClaude = {
   id: 'claude-work',
@@ -30,7 +31,8 @@ describe('prepareSourceControlGenerationEnvironment', () => {
       params,
       repoAi: { launchProfileId: workClaude.id },
       settings,
-      resolvers
+      resolvers,
+      prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
     })
 
     expect(result).toMatchObject({
@@ -52,7 +54,8 @@ describe('prepareSourceControlGenerationEnvironment', () => {
         params,
         repoAi,
         settings,
-        resolvers
+        resolvers,
+        prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
       })
 
       expect(result).toMatchObject({ ok: true, params: { agentCommandOverride: 'cc' } })
@@ -65,7 +68,8 @@ describe('prepareSourceControlGenerationEnvironment', () => {
       params,
       repoAi: { launchProfileId: 'removed' },
       settings,
-      resolvers: claudeResolvers()
+      resolvers: claudeResolvers(),
+      prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
     })
     expect(deleted).toMatchObject({ ok: false, error: expect.stringMatching(/no longer exists/) })
 
@@ -74,7 +78,8 @@ describe('prepareSourceControlGenerationEnvironment', () => {
       repoAi: { launchProfileId: workClaude.id },
       settings,
       resolvers: claudeResolvers(),
-      target: { runtime: 'wsl', wslDistro: 'Ubuntu' }
+      target: { runtime: 'wsl', wslDistro: 'Ubuntu' },
+      prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
     })
     expect(wsl).toMatchObject({ ok: false, error: expect.stringMatching(/not in WSL/) })
   })

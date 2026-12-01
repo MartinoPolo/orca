@@ -40,10 +40,10 @@ describe('dispatchTerminalNotification sound categories', () => {
   it('carries PTY hook input through the coordinator into delivery', () => {
     vi.useFakeTimers()
     try {
-      mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, {
-        state: 'blocked',
-        agentType: 'copilot'
-      })
+      mockState.agentStatusByPaneKey.set(
+        paneKey,
+        makeAgentStatus(paneKey, { state: 'blocked', agentType: 'copilot' })
+      )
       const dispatch = (title: string, snapshot?: AgentCompletionStatusSnapshot): void => {
         dispatchTerminalNotification('wt-primary', {
           source: 'agent-task-complete',
@@ -94,7 +94,7 @@ describe('dispatchTerminalNotification sound categories', () => {
       customSoundId: 'custom',
       needsInputSoundId: 'blip'
     }
-    mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, { state: 'waiting' })
+    mockState.agentStatusByPaneKey.set(paneKey, makeAgentStatus(paneKey, { state: 'waiting' }))
     vi.mocked(window.api.notifications.dispatch).mockResolvedValue({
       delivered: false,
       reason: 'priority'
@@ -124,10 +124,10 @@ describe('dispatchTerminalNotification sound categories', () => {
       ['blocked', true, 'blip', 45, 'needs-input'],
       ['blocked', false, 'clack', 75, 'failed']
     ] as const) {
-      mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, {
-        state,
-        requiresInput: requiresInput || undefined
-      })
+      mockState.agentStatusByPaneKey.set(
+        paneKey,
+        makeAgentStatus(paneKey, { state, requiresInput: requiresInput || undefined })
+      )
       dispatchTerminalNotification('wt-primary', {
         source: 'agent-task-complete',
         paneKey,
@@ -136,7 +136,7 @@ describe('dispatchTerminalNotification sound categories', () => {
           agentType: 'codex',
           prompt: 'turn',
           requiresInput: requiresInput || undefined,
-          stateStartedAt: mockState.agentStatusByPaneKey[paneKey].stateStartedAt
+          stateStartedAt: mockState.agentStatusByPaneKey.get(paneKey)?.stateStartedAt
         }
       })
       expect(playDesktopNotificationSound).toHaveBeenLastCalledWith(sound, volume, category)
@@ -152,7 +152,7 @@ describe('dispatchTerminalNotification sound categories', () => {
       failedSoundId: 'clack',
       needsInputSoundId: 'blip'
     }
-    mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, { state: 'blocked' })
+    mockState.agentStatusByPaneKey.set(paneKey, makeAgentStatus(paneKey, { state: 'blocked' }))
     dispatchTerminalNotification('wt-primary', {
       source: 'agent-task-complete',
       paneKey,
@@ -160,14 +160,14 @@ describe('dispatchTerminalNotification sound categories', () => {
         state: 'blocked',
         agentType: 'codex',
         prompt: 'blocked',
-        stateStartedAt: mockState.agentStatusByPaneKey[paneKey].stateStartedAt
+        stateStartedAt: mockState.agentStatusByPaneKey.get(paneKey)?.stateStartedAt
       }
     })
     expect(playDesktopNotificationSound).toHaveBeenCalledWith('clack', undefined, 'failed')
-    mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, {
-      state: 'blocked',
-      interactivePrompt: '{}'
-    })
+    mockState.agentStatusByPaneKey.set(
+      paneKey,
+      makeAgentStatus(paneKey, { state: 'blocked', interactivePrompt: '{}' })
+    )
     dispatchTerminalNotification('wt-primary', {
       source: 'agent-task-complete',
       paneKey,
@@ -176,7 +176,7 @@ describe('dispatchTerminalNotification sound categories', () => {
         agentType: 'codex',
         prompt: 'permission',
         interactivePrompt: '{}',
-        stateStartedAt: mockState.agentStatusByPaneKey[paneKey].stateStartedAt
+        stateStartedAt: mockState.agentStatusByPaneKey.get(paneKey)?.stateStartedAt
       }
     })
     expect(playDesktopNotificationSound).toHaveBeenCalledWith('blip', undefined, 'needs-input')
@@ -189,7 +189,7 @@ describe('dispatchTerminalNotification sound categories', () => {
       const status = makeAgentStatus(paneKey, {
         orchestration: { taskId: 'task', dispatchId: 'dispatch', dispatchStatus }
       })
-      mockState.agentStatusByPaneKey[paneKey] = status
+      mockState.agentStatusByPaneKey.set(paneKey, status)
       dispatchTerminalNotification('wt-primary', {
         source: 'agent-task-complete',
         paneKey,
@@ -216,7 +216,7 @@ describe('dispatchTerminalNotification sound categories', () => {
         state: 'done',
         agentType: 'codex',
         prompt: 'codex-hook-notify',
-        stateStartedAt: mockState.agentStatusByPaneKey[paneKey].stateStartedAt
+        stateStartedAt: mockState.agentStatusByPaneKey.get(paneKey)?.stateStartedAt
       }
     })
     expect(window.api.notifications.dispatch).toHaveBeenCalledWith(
@@ -229,12 +229,15 @@ describe('dispatchTerminalNotification sound categories', () => {
 describe('dispatchTerminalNotification session priority', () => {
   it('uses session-scoped priority and defaults unassigned sessions to P2', () => {
     const providerSession = { key: 'session_id' as const, id: 'session-1' }
-    mockState.agentStatusByPaneKey[paneKey] = makeAgentStatus(paneKey, {
-      providerSession,
-      connectionId: null,
-      worktreeId: 'wt-primary',
-      tabId: 'tab-1'
-    })
+    mockState.agentStatusByPaneKey.set(
+      paneKey,
+      makeAgentStatus(paneKey, {
+        providerSession,
+        connectionId: null,
+        worktreeId: 'wt-primary',
+        tabId: 'tab-1'
+      })
+    )
     const identity = buildSessionAttentionIdentity({
       executionHostId: 'local',
       workspaceId: 'wt-primary',

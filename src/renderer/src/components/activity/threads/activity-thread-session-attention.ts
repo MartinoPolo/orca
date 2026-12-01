@@ -1,6 +1,5 @@
 import { activityThreadStatusId } from './activity-thread-presentation'
 import type { AgentPaneThread } from './activity-thread-types'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import type { SessionAttentionMetadata } from '../../../../../shared/session-attention'
 import {
   findSessionAttentionMetadata,
@@ -15,13 +14,12 @@ import { DEFAULT_SESSION_PRIORITY } from '../../../../../shared/session-effectiv
 
 export type SessionAttentionInputs = {
   metadataByIdentity: Record<string, SessionAttentionMetadata> | undefined
-  defaultHostId: ExecutionHostId | undefined
 }
 
 /** Adds the session identity, priority, saved marker and attention-queue standing. */
 export function withSessionAttention(
   thread: AgentPaneThread,
-  { metadataByIdentity, defaultHostId }: SessionAttentionInputs
+  { metadataByIdentity }: SessionAttentionInputs
 ): AgentPaneThread {
   const entry = thread.currentAgentEntry ?? thread.latestEvent?.entry
   const identity = entry
@@ -34,8 +32,7 @@ export function withSessionAttention(
         resolveFallbackExecutionHostId: () =>
           resolveSessionAttentionWorkspaceFallback({
             worktree: thread.worktree,
-            repo: thread.repo ?? undefined,
-            defaultHostId
+            repo: thread.repo ?? undefined
           })
       })
     : null

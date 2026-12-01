@@ -35,6 +35,18 @@ export type RunRemoteActionResult =
   | { status: 'superseded' }
   | { status: 'skipped' }
 
+/** Null means the amend host supplied no safe lease, so the automatic force push must stop. */
+function requireAmendPushLease(amendPushLease: GitPushLease | null | undefined): void {
+  if (amendPushLease === null) {
+    throw new Error(
+      translate(
+        'auto.components.right.sidebar.source.control.sync.use.remote.action.runner.missingAmendLease',
+        'Automatic push stopped because the host did not provide a pre-amend lease. Update the host, or review the remote branch and use Force Push from the menu to retry.'
+      )
+    )
+  }
+}
+
 /** Store slices own failure toasts; swallow remote-action errors here. */
 export function useSourceControlRemoteActionRunner({
   activeRepoTarget,
@@ -142,14 +154,7 @@ export function useSourceControlRemoteActionRunner({
           return { status: 'ok' }
         }
         if (kind === 'force_push') {
-          if (options?.amendPushLease === null) {
-            throw new Error(
-              translate(
-                'auto.components.right.sidebar.source.control.sync.use.remote.action.runner.missingAmendLease',
-                'Automatic push stopped because the host did not provide a pre-amend lease. Update the host, or review the remote branch and use Force Push from the menu to retry.'
-              )
-            )
-          }
+          requireAmendPushLease(options?.amendPushLease)
           await pushBranch(
             target.worktreeId,
             target.worktreePath,
