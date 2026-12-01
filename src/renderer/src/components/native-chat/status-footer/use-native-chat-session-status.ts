@@ -3,6 +3,10 @@ import type {
   AgentSessionStatusChange,
   AgentSessionStatusFile
 } from '../../../../../shared/agent-status-file/agent-status-file'
+import {
+  mirroredSessionStatus,
+  onMirroredSessionStatusesChanged
+} from '@/runtime/web-session-tabs-sync/agent-status/mirrored-session-status-index'
 
 const statusByPaneKey = new Map<string, AgentSessionStatusFile>()
 const renderListeners = new Set<() => void>()
@@ -19,10 +23,11 @@ function applyChange({ paneKey, status }: AgentSessionStatusChange): void {
   }
 }
 
-/** One host feed serves every footer, opened with the first and closed with the last. Hosts that
- *  read no status files (web clients, paired desktops) lack the bridge, so footers stay empty. */
+/** One host feed serves every footer, opened with the first and closed with the last. Panes owned
+ *  by a runtime host (SSH, orcad WSL, paired servers) take its status from mirrored session tabs. */
 function subscribe(onChange: () => void): () => void {
   renderListeners.add(onChange)
+  const stopMirroredFeed = onMirroredSessionStatusesChanged(onChange)
   const api = window.api.agentStatus
   if (!stopHostFeed && api.onSessionStatus && api.getSessionStatusSnapshot) {
     const pushedPaneKeys = new Set<string>()
@@ -39,6 +44,7 @@ function subscribe(onChange: () => void): () => void {
     })
   }
   return () => {
+    stopMirroredFeed()
     renderListeners.delete(onChange)
     if (renderListeners.size === 0) {
       stopHostFeed?.()
@@ -49,6 +55,9 @@ function subscribe(onChange: () => void): () => void {
 }
 
 export function useNativeChatSessionStatus(paneKey: string): AgentSessionStatusFile | undefined {
-  const read = useCallback(() => statusByPaneKey.get(paneKey), [paneKey])
+  const read = useCallback(
+    () => statusByPaneKey.get(paneKey) ?? mirroredSessionStatus(paneKey),
+    [paneKey]
+  )
   return useSyncExternalStore(subscribe, read)
 }
