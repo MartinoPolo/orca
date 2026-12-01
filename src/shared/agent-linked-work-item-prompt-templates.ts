@@ -28,6 +28,18 @@ export function normalizeAgentLinkedWorkItemPromptTemplates(
   return normalized
 }
 
+/** Normalizes a settings write's templates in place, wherever the write lands. */
+export function sanitizeAgentLinkedWorkItemPromptTemplateUpdates(
+  target: AgentLinkedWorkItemPromptTemplateSettings,
+  updates: AgentLinkedWorkItemPromptTemplateSettings
+): void {
+  if ('agentLinkedWorkItemPromptTemplates' in updates) {
+    target.agentLinkedWorkItemPromptTemplates = normalizeAgentLinkedWorkItemPromptTemplates(
+      updates.agentLinkedWorkItemPromptTemplates
+    )
+  }
+}
+
 /** Sets or clears one agent's template without touching the others. */
 export function withAgentLinkedWorkItemPromptTemplate(
   templates: Partial<Record<TuiAgent, string>> | undefined,

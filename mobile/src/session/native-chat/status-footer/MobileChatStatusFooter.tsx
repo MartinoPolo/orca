@@ -5,9 +5,9 @@ import { Pressable, Text, View } from 'react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../../../platform/clipboard/clipboard'
 import { openExternalLink } from '../../../platform/external-links/external-link'
-import { colors, feedback, spacing, typography } from '../../../theme/mobile-theme'
-import { themedStyleSheet } from '../../../theme/themed-styles'
-import { useMobileColorScheme } from '../../../theme/use-mobile-color-scheme'
+import { feedback, spacing, typography, type MobilePalette } from '../../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
+import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import {
   CLAUDE_USAGE_URL,
   CONTEXT_BAR_CELLS,
@@ -22,7 +22,7 @@ import { useMobileAgentSessionStatus } from './mobile-agent-session-status-conte
 
 const COPIED_LABEL_MS = 1500
 
-function contextColor(level: AgentSessionContextLevel): string {
+function contextColor(level: AgentSessionContextLevel, colors: MobilePalette): string {
   return level === 'critical'
     ? colors.statusRed
     : level === 'high'
@@ -33,11 +33,13 @@ function contextColor(level: AgentSessionContextLevel): string {
 }
 
 function Separator(): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
   return <Text style={styles.text}>·</Text>
 }
 
 export function MobileChatStatusFooter(): React.JSX.Element | null {
-  useMobileColorScheme()
+  const colors = useMobileColors()
+  const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const clipboard = useClipboardWriter()
   const status = useMobileAgentSessionStatus()
@@ -55,7 +57,7 @@ export function MobileChatStatusFooter(): React.JSX.Element | null {
   const { context, waiting, quota } = status
   const isWork = status.account === 'work'
   const contextPercent = context ? contextUsagePercent(context) : 0
-  const levelColor = contextColor(contextUsageLevel(contextPercent))
+  const levelColor = contextColor(contextUsageLevel(contextPercent), colors)
   const filledCells = filledBarCells(contextPercent, CONTEXT_BAR_CELLS)
   const copySessionId = (): void => {
     clipboard.writeText(status.sessionId).then(
@@ -156,7 +158,7 @@ export function MobileChatStatusFooter(): React.JSX.Element | null {
   )
 }
 
-const styles = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -32,7 +32,6 @@ function useSshWorkspace(remoteHomeDirectory?: string): void {
 describe('launchAgentInNewTab with a named launch profile', () => {
   it('queues the profile command and account root as a terminal, never a chat', async () => {
     useProfileStoreSlices()
-    store.settings = { ...store.settings, experimentalNativeChat: true }
     const { launchAgentInNewTabWithOutcome } = await import('./launch-agent-in-new-tab')
 
     const result = launchAgentInNewTabWithOutcome({

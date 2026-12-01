@@ -9,3 +9,7 @@ export type GlobalKeybindingsFloatingWorkspace = Pick<
   FloatingWorkspacePanelState,
   'enabled' | 'open' | 'visibleTabCount' | 'openMaximized' | 'setOpenWithFocus'
 >
+export type GlobalKeybindingsChromeState = {
+  layout: GlobalKeybindingsLayout
+  floatingWorkspace: GlobalKeybindingsFloatingWorkspace
+}

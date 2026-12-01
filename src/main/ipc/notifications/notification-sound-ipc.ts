@@ -12,6 +12,7 @@ import {
   NOTIFICATION_SOUND_MIME_BY_EXTENSION
 } from './notification-sound-selection'
 import { isNotificationFocusActive } from '../../notifications/notification-focus-state'
+import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 
 function soundCategory(value: unknown): NotificationSoundCategory | undefined {
   return value === 'needs-input' || value === 'failed' || value === 'done' ? value : undefined
@@ -19,10 +20,15 @@ function soundCategory(value: unknown): NotificationSoundCategory | undefined {
 
 const MAX_NOTIFICATION_SOUND_BYTES = 10 * 1024 * 1024
 
-export function registerNotificationSoundHandlers(store: Store): void {
+export function registerNotificationSoundHandlers(
+  store: Store,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
   // Return paths so preload caching avoids repeat 10MB sound transfers.
-  ipcMain.removeHandler('notifications:resolveSoundPath')
-  ipcMain.handle(
+  if (ipc === ipcMain) {
+    ipcMain.removeHandler('notifications:resolveSoundPath')
+  }
+  ipc.handle(
     'notifications:resolveSoundPath',
     async (
       _event,
@@ -47,8 +53,10 @@ export function registerNotificationSoundHandlers(store: Store): void {
     }
   )
 
-  ipcMain.removeHandler('notifications:loadSound')
-  ipcMain.handle(
+  if (ipc === ipcMain) {
+    ipcMain.removeHandler('notifications:loadSound')
+  }
+  ipc.handle(
     'notifications:loadSound',
     async (_event, category?: NotificationSoundCategory): Promise<NotificationSoundDataResult> => {
       const selectedSound = getSelectedNotificationSoundPath(

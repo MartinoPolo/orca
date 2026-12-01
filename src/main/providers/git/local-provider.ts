@@ -20,8 +20,10 @@ import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import {
   abortMerge,
   abortRebase,
-  detectConflictOperation
+  detectConflictOperation,
+  readRebaseAutoStash
 } from '../../git/source-control/mutations/git-conflict-operation'
+import { continueRebase } from '../../git/source-control/mutations/rebase-continue'
 import {
   bulkDiscardChanges,
   discardChanges
@@ -98,8 +100,8 @@ export function createLocalGitProvider(options: LocalGitProviderOptions = {}): L
       createBranch(worktreePath, name, startPoint, interactive),
     applyCommit: (worktreePath, operation, commitId) =>
       applyCommit(worktreePath, operation, commitId, interactive),
-    recoverSequencer: (worktreePath, operation, action) =>
-      recoverSequencer(worktreePath, operation, action, interactive),
+    recoverSequencer: (worktreePath, operation, action, request) =>
+      recoverSequencer(worktreePath, operation, action, interactive, request),
     amendCommit: (worktreePath, message, pushTarget) =>
       amendCommit(worktreePath, message, interactive, pushTarget),
     completeMerge: (worktreePath) => completeMerge(worktreePath, interactive),
@@ -131,8 +133,11 @@ export function createLocalGitProvider(options: LocalGitProviderOptions = {}): L
     bulkDiscardChanges: (worktreePath, filePaths) =>
       bulkDiscardChanges(worktreePath, filePaths, interactive),
     detectConflictOperation: (worktreePath) => detectConflictOperation(worktreePath, base),
-    abortMerge: (worktreePath) => abortMerge(worktreePath, interactive),
-    abortRebase: (worktreePath) => abortRebase(worktreePath, interactive),
+    abortMerge: (worktreePath, request) => abortMerge(worktreePath, interactive, request),
+    abortRebase: (worktreePath, request) => abortRebase(worktreePath, interactive, request),
+    continueRebase: (worktreePath, action, request) =>
+      continueRebase(worktreePath, action, { ...interactive, ...request }),
+    readRebaseAutoStash: (worktreePath) => readRebaseAutoStash(worktreePath, base),
     checkoutBranch: (worktreePath, branch, creation, detached) =>
       checkoutBranch(
         worktreePath,

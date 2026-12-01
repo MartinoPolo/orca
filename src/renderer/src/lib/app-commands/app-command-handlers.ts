@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { readSidebarRevealTarget } from '@/components/sidebar/sidebar-reveal-target-state'
 import { workspaceRenameUnsupportedReason } from './workspace-rename-target'
 import { requestVirtualizedScrollAnchorRecord } from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
+import { setShowSleepingWorkspacesKeepingActiveRow } from '@/components/sidebar/worktree-list/controls/sleeping-workspaces-visibility'
 import { showTerminalShortcutCaptureNotification } from '@/lib/notifications/terminal-shortcut-capture-notification'
 import { canNavigateWorktreeHistory } from '../../app-shell/chrome/titlebar-worktree-history-controls'
 import { TOGGLE_WORKSPACE_BOARD_EVENT } from '../../components/sidebar/workspace-board/surface/useWorkspaceBoardPanel'
@@ -16,22 +17,20 @@ import {
 } from '../../components/sidebar/workspace-card/identity/child-workspaces-toggle-target'
 import { requestTerminalTabRename } from '../../components/tab-bar/terminal-tabs/terminal-tab-rename-request'
 import { useAppStore } from '../../store/index'
+import { showWorkspaceListThen } from '../../components/app-rail/app-rail-navigation'
 import { readRuntimeStatuses } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import type { usePluginCommands } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { isGitRepoKind } from '../../../../shared/repository/repo-kind'
-import { openPluginsSettings } from '@/components/settings/navigation/open-plugins-settings'
-import { moveActiveTabInDirection } from '../../components/tab-bar/pane-actions/tab-move-to-pane-column'
+import { openPluginsFromShortcut } from '@/components/app-rail/open-plugins-shortcut'
 import { resolveActiveTabRenameTarget } from './active-tab-rename-target'
 import { createPluginsSettingsShortcutHandler } from './plugin-settings-shortcut-handler'
-import {
-  TAB_MOVE_ACTIONS,
-  type KeybindingActionId,
-  type KeybindingContext,
-  type PhysicalModifierToken,
-  type TabMoveDirection
+import type {
+  KeybindingActionId,
+  KeybindingContext,
+  PhysicalModifierToken
 } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../shared/workspace/identity/floating-workspace-id'
+import { createTabMoveCommandHandlers } from './tab-move-command-handlers'
 import '../../hooks/app-commands/use-app-shortcut-actions'
 import type { useAppShortcutActions } from '../../hooks/app-commands/use-app-shortcut-actions'
 
@@ -60,7 +59,8 @@ export type AppShortcutState = {
   activeWorktreeId: AppStoreState['activeWorktreeId']
   actions: AppShortcutActions
   creationLayoutActive: boolean
-  floatingTerminalEnabled: boolean
+  /** From the keybinding snapshot: false keeps floating chords and maximize inert. */
+  floatingWorkspaceShortcutsActive: boolean
   floatingTerminalOpen: boolean
   floatingVisibleTabCount: number
   keybindings: AppStoreState['keybindings']
@@ -89,7 +89,7 @@ export function createAppCommandHandlers(
     activeWorktreeId,
     actions,
     creationLayoutActive,
-    floatingTerminalEnabled,
+    floatingWorkspaceShortcutsActive,
     floatingTerminalOpen,
     keybindings,
     openFloatingWorkspaceMaximized,
@@ -118,17 +118,6 @@ export function createAppCommandHandlers(
       runBuiltInOrReplacement(actionId, run)
     }
     return true
-  }
-  const moveActiveTab = (actionId: KeybindingActionId, direction: TabMoveDirection): boolean => {
-    const worktreeId = floatingWorkspaceFocused
-      ? FLOATING_TERMINAL_WORKTREE_ID
-      : workspaceChromeActive
-        ? activeWorktreeId
-        : null
-    if (!worktreeId || !moveActiveTabInDirection(worktreeId, direction)) {
-      return false
-    }
-    return claim(actionId, () => {})
   }
   const revealRightSidebarTab = (
     actionId: KeybindingActionId,
@@ -162,14 +151,22 @@ export function createAppCommandHandlers(
         return claim('worktree.history.forward', () => useAppStore.getState().goForwardWorktree())
       }
     ],
-    ['sidebar.left.toggle', () => claim('sidebar.left.toggle', () => actions.toggleSidebar())],
+    [
+      'sidebar.left.toggle',
+      () =>
+        claim('sidebar.left.toggle', () => {
+          if (!showWorkspaceListThen(useAppStore)) {
+            actions.toggleSidebar()
+          }
+        })
+    ],
     [
       'sidebar.sleepingWorkspaces.toggle',
       () =>
         claim('sidebar.sleepingWorkspaces.toggle', () => {
           const store = useAppStore.getState()
           const nextShowSleeping = !store.showSleepingWorkspaces
-          store.setShowSleepingWorkspaces(nextShowSleeping)
+          setShowSleepingWorkspacesKeepingActiveRow(nextShowSleeping)
           if (nextShowSleeping) {
             store.setSidebarOpen(true)
           }
@@ -208,7 +205,7 @@ export function createAppCommandHandlers(
     [
       'floatingWorkspace.maximize',
       () => {
-        if (floatingTerminalOpen || !floatingTerminalEnabled) {
+        if (floatingTerminalOpen || !floatingWorkspaceShortcutsActive) {
           return false
         }
         return claim('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
@@ -228,9 +225,7 @@ export function createAppCommandHandlers(
         return claim('tab.rename', () => requestTerminalTabRename(tabId))
       }
     ],
-    ...TAB_MOVE_ACTIONS.map(
-      ({ actionId, direction }) => [actionId, () => moveActiveTab(actionId, direction)] as const
-    ),
+    ...createTabMoveCommandHandlers(state, floatingWorkspaceFocused, claim),
     [
       'workspace.rename',
       () => {
@@ -257,8 +252,14 @@ export function createAppCommandHandlers(
           return false
         }
         return claim('workspace.openBoard', () => {
+          const toggleBoard = (): void => {
+            window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))
+          }
+          if (showWorkspaceListThen(useAppStore, toggleBoard)) {
+            return
+          }
           useAppStore.getState().setSidebarOpen(true)
-          window.dispatchEvent(new CustomEvent(TOGGLE_WORKSPACE_BOARD_EVENT))
+          toggleBoard()
         })
       }
     ],
@@ -275,7 +276,7 @@ export function createAppCommandHandlers(
     [
       'view.plugins',
       createPluginsSettingsShortcutHandler(input?.target, () =>
-        claim('view.plugins', openPluginsSettings)
+        claim('view.plugins', openPluginsFromShortcut)
       )
     ],
     [

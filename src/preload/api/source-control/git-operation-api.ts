@@ -7,6 +7,13 @@ import type {
   GitForkSyncResult
 } from '../../../shared/git/remotes/git-fork-sync'
 import type { TuiAgent } from '../../../shared/agent-launch/catalog/tui-agent'
+import type {
+  GitAbortOperationRequest,
+  ContinueRebaseAction,
+  ContinueRebaseRequest,
+  ContinueRebaseResult,
+  RebaseFromBaseResult
+} from '../../../shared/git/status/git-status-types'
 import type { GitPushTarget } from '../../../shared/worktree/types'
 import type { GitStageWorktreeScope } from '../../../shared/git/paths/git-stage-worktree-scope'
 import type { ConflictResolution } from '../../../shared/source-control/listing/source-control-entry-actions'
@@ -18,8 +25,20 @@ import type { GitCommitResult, GitPushLease } from '../../../shared/git/commands
 
 export type GitOperationApi = {
   appendGitignore: (args: { worktreePath: string; folderName: string }) => Promise<boolean>
-  abortMerge: (args: { worktreePath: string; connectionId?: string }) => Promise<void>
-  abortRebase: (args: { worktreePath: string; connectionId?: string }) => Promise<void>
+  abortMerge: (
+    args: { worktreePath: string; connectionId?: string } & GitAbortOperationRequest
+  ) => Promise<void>
+  abortRebase: (
+    args: { worktreePath: string; connectionId?: string } & GitAbortOperationRequest
+  ) => Promise<void>
+  continueRebase: (
+    args: {
+      worktreePath: string
+      connectionId?: string
+      action?: ContinueRebaseAction
+    } & ContinueRebaseRequest
+  ) => Promise<ContinueRebaseResult>
+  rebaseAutoStash: (args: { worktreePath: string; connectionId?: string }) => Promise<boolean>
   fetch: (args: {
     worktreePath: string
     connectionId?: string
@@ -56,7 +75,7 @@ export type GitOperationApi = {
     worktreePath: string
     baseRef: string
     connectionId?: string
-  }) => Promise<void>
+  }) => Promise<RebaseFromBaseResult>
   commit: (args: {
     worktreePath: string
     message: string
@@ -78,11 +97,13 @@ export type GitOperationApi = {
     commitId: string
     connectionId?: string
   }) => Promise<GitCommitActionResult>
-  sequencerAbort: (args: {
-    worktreePath: string
-    operation: GitCommitAction
-    connectionId?: string
-  }) => Promise<void>
+  sequencerAbort: (
+    args: {
+      worktreePath: string
+      operation: GitCommitAction
+      connectionId?: string
+    } & GitAbortOperationRequest
+  ) => Promise<void>
   sequencerContinue: (args: {
     worktreePath: string
     operation: GitCommitAction

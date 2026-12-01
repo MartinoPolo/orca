@@ -36,23 +36,19 @@ import {
   type ShortcutDispatchInput
 } from '../../lib/app-commands/app-command-handlers'
 import { useAppShortcutActions } from './use-app-shortcut-actions'
-import type {
-  GlobalKeybindingsFloatingWorkspace,
-  GlobalKeybindingsLayout
-} from './global-keybindings-chrome-state'
+import type { GlobalKeybindingsChromeState } from './global-keybindings-chrome-state'
 import { dispatchTabMoveShortcut } from './tab-move-shortcut-dispatch'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { textInputOwnsComposition } from '../../../../shared/keybindings/text-input-shortcut-policy'
+import { selectFloatingWorkspaceShortcutsActive } from '@/store/slices/keybindings/floating-workspace-shortcuts-selector'
 import { isAgentTerminalPreviewTarget } from '../../components/dashboard/terminal-preview/agent-terminal-preview-target'
 
 /** Register window listeners once; each key event reads the latest committed shortcut state through a ref. */
-export function useGlobalKeybindings(args: {
-  layout: GlobalKeybindingsLayout
-  floatingWorkspace: GlobalKeybindingsFloatingWorkspace
-}): void {
+export function useGlobalKeybindings(args: GlobalKeybindingsChromeState): void {
   const { layout, floatingWorkspace } = args
   const actions = useAppShortcutActions()
   const keybindings = useAppStore((s) => s.keybindings)
+  const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
   const terminalShortcutPolicy = useAppStore((s) => s.settings?.terminalShortcutPolicy)
   const pluginCommands = usePluginCommands()
 
@@ -60,7 +56,7 @@ export function useGlobalKeybindings(args: {
     activeView: layout.activeView,
     actions,
     creationLayoutActive: layout.creationLayoutActive,
-    floatingTerminalEnabled: floatingWorkspace.enabled,
+    floatingWorkspaceShortcutsActive,
     floatingTerminalOpen: floatingWorkspace.open,
     floatingVisibleTabCount: floatingWorkspace.visibleTabCount,
     keybindings,
@@ -102,7 +98,7 @@ export function useGlobalKeybindings(args: {
         activeWorktreeId,
         actions,
         creationLayoutActive,
-        floatingTerminalEnabled,
+        floatingWorkspaceShortcutsActive,
         floatingTerminalOpen,
         floatingVisibleTabCount,
         keybindings,
@@ -193,7 +189,7 @@ export function useGlobalKeybindings(args: {
       if (
         !floatingTerminalOpen &&
         matchShortcut('floatingWorkspace.maximize') &&
-        floatingTerminalEnabled
+        floatingWorkspaceShortcutsActive
       ) {
         input.preventDefault()
         runBuiltInOrReplacement('floatingWorkspace.maximize', openFloatingWorkspaceMaximized)
@@ -202,7 +198,14 @@ export function useGlobalKeybindings(args: {
 
       const matchOptions = { context, terminalShortcutPolicy }
       const targetYields = (actionId?: KeybindingActionId): boolean =>
-        globalShortcutTargetYields(input, shortcutPlatform, keybindings, matchOptions, actionId)
+        globalShortcutTargetYields(
+          input,
+          shortcutPlatform,
+          keybindings,
+          matchOptions,
+          actionId,
+          floatingWorkspaceShortcutsActive
+        )
       const matchAppShortcut = (actionId: KeybindingActionId): boolean =>
         matchShortcut(actionId) && !targetYields(actionId)
 
@@ -214,7 +217,8 @@ export function useGlobalKeybindings(args: {
           shortcutPlatform,
           keybindings,
           Boolean(activeWorktreeId),
-          matchOptions
+          matchOptions,
+          floatingWorkspaceShortcutsActive
         )
         if (pluginCommand) {
           input.preventDefault()

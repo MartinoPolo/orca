@@ -38,7 +38,7 @@ function setup(pushLease?: {
       operationStore,
       pullBranch: vi.fn(async () => {}),
       pushBranch,
-      rebaseFromBase: vi.fn(async () => {}),
+      rebaseFromBase: vi.fn(async () => ({})),
       refreshActiveGitStatusAfterMutation: vi.fn(async () => {}),
       refreshBranchCompareRef: { current: async () => {} },
       refreshGitHistoryRef: { current: async () => {} },

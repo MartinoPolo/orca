@@ -11,7 +11,8 @@ import type {
   GitConflictOperation,
   GitStatusEntry,
   GitStatusResult,
-  GitUpstreamStatus
+  GitUpstreamStatus,
+  RebaseFromBaseResult
 } from '../../../../../../shared/git/status/git-status-types'
 import type { WorkspaceSessionState } from '../../../../../../shared/workspace-session/workspace-session-state-types'
 import type { GitPushTarget } from '../../../../../../shared/worktree/types'
@@ -25,6 +26,9 @@ export type EditorGitSlice = {
 
   gitStatusByWorktree: Record<string, GitStatusEntry[]>
   gitStatusHeadByWorktree: Record<string, string>
+  gitRebaseIndexObservationByWorktree: Record<string, string | undefined>
+  /** The paused operation's run identity from the last status read; Abort is bound to it. */
+  gitOperationRunIdentityByWorktree: Record<string, string | null | undefined>
   // Why: set when status hit the entry limit; SCM shows "too many changes" and pauses polling. `{ limit }` when huge, else absent.
   gitStatusHugeByWorktree: Record<string, { limit: number }>
   // Git's error from the latest failed status read; entries keep the last successful read.
@@ -86,7 +90,7 @@ export type EditorGitSlice = {
     connectionId?: string,
     pushTarget?: GitPushTarget,
     options?: GitRuntimeOperationOptions
-  ) => Promise<void>
+  ) => Promise<RebaseFromBaseResult>
   fetchBranch: (
     worktreeId: string,
     worktreePath: string,

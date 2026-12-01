@@ -39,7 +39,7 @@ function shortcutState(overrides: Partial<AppShortcutState> = {}): AppShortcutSt
       openDiffNotesSendMenuForActiveWorktree: vi.fn()
     },
     creationLayoutActive: false,
-    floatingTerminalEnabled: false,
+    floatingWorkspaceShortcutsActive: false,
     floatingTerminalOpen: false,
     floatingVisibleTabCount: 0,
     keybindings: {},

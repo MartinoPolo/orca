@@ -13,7 +13,7 @@ import { sanitizeAgentLaunchProfileUpdates } from '../../../shared/agent-launch/
 import { normalizeTerminalQuickCommands } from '../../../shared/terminal/quick-commands/terminal-quick-commands'
 import { assertTerminalQuickCommandsStorable } from '../../../shared/terminal/quick-commands/terminal-quick-command-prompt-limit'
 import { normalizeTerminalCustomThemes } from '../../../shared/terminal-themes/terminal-custom-themes'
-import { normalizeAgentLinkedWorkItemPromptTemplates } from '../../../shared/agent-linked-work-item-prompt-templates'
+import { sanitizeAgentLinkedWorkItemPromptTemplateUpdates } from '../../../shared/agent-linked-work-item-prompt-templates'
 import { normalizePluginOwnedSettings } from '../../../shared/plugins/capabilities/plugin-owned-settings'
 import { legacyMatchTerminalSidebarWrite } from '../../../shared/plugins/appearance/plugin-theme-settings'
 import { normalizeTerminalDefaultShell } from '../../../shared/shell/launch/terminal-default-shell'
@@ -47,6 +47,7 @@ import {
   normalizeWorkspaceDirSetting,
   stripRetiredGlobalSettings
 } from './terminal-settings-migrations'
+import { chatHistoryDeletionUpdates } from '../../../shared/settings/workspace-chat-history-settings'
 
 export type SettingsMutationOperations = {
   state: PersistedState
@@ -62,6 +63,7 @@ export function updateSettings(
   options: { notifyListeners?: boolean; originWebContentsId?: number } = {}
 ): GlobalSettings {
   const sanitizedUpdates = normalizeWorkspaceDirSetting(stripRetiredGlobalSettings(updates))
+  Object.assign(sanitizedUpdates, chatHistoryDeletionUpdates(operations.state.settings, updates))
   const linkBehavior = updates.terminalLinkClickBehavior
   if (linkBehavior === 'actions' || linkBehavior === 'open' || linkBehavior === 'none') {
     // Loaded defaults are ambiguous; synchronize the legacy switch only on an explicit write.
@@ -87,6 +89,20 @@ export function updateSettings(
   }
   if ('agentSkillSharingEnabled' in updates) {
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true
+  }
+  if ('experimentalAppRail' in updates) {
+    sanitizedUpdates.experimentalAppRail = updates.experimentalAppRail === true
+    if (!sanitizedUpdates.experimentalAppRail) {
+      sanitizedUpdates.experimentalActivityCenter = false
+    }
+  }
+  if ('experimentalActivityCenter' in updates) {
+    const railEnabled =
+      'experimentalAppRail' in sanitizedUpdates
+        ? sanitizedUpdates.experimentalAppRail
+        : operations.state.settings.experimentalAppRail === true
+    sanitizedUpdates.experimentalActivityCenter =
+      updates.experimentalActivityCenter === true && railEnabled
   }
   if ('nestedWorkerMaxDepth' in updates) {
     sanitizedUpdates.nestedWorkerMaxDepth = resolveNestedWorkerMaxDepth({
@@ -123,10 +139,7 @@ export function updateSettings(
     )
   }
   sanitizeAgentLaunchProfileUpdates(sanitizedUpdates, updates)
-  if ('agentLinkedWorkItemPromptTemplates' in updates) {
-    sanitizedUpdates.agentLinkedWorkItemPromptTemplates =
-      normalizeAgentLinkedWorkItemPromptTemplates(updates.agentLinkedWorkItemPromptTemplates)
-  }
+  sanitizeAgentLinkedWorkItemPromptTemplateUpdates(sanitizedUpdates, updates)
   if ('nativeChatPermissionMode' in updates || 'agentPermissionDefault' in updates) {
     Object.assign(
       sanitizedUpdates,

@@ -25,6 +25,7 @@ import {
   PROFILE_AGENTS,
   type AgentLaunchProfilesByAgent
 } from '../../../../../shared/agent-launch-profile-agents'
+import type { Bot, BotAgent } from '../../../../../shared/bot-types'
 
 export type TabAgentLaunchOption = {
   agent: TuiAgent
@@ -40,7 +41,12 @@ export type TabAgentLaunchOption = {
   reason?: string
   /** Named account profile the option launches in a terminal. */
   agentProfile?: AgentLaunchProfile
+  /** In a bot's home: a chat with that bot, its Home Chat or a side chat on `agent`, not a bare agent. */
+  botChat?: { bot: Bot; agent: BotAgent; home: boolean }
 }
+
+/** Ids of a bot home's chat results; a pinned one that drops out keeps Enter from moving on. */
+export const BOT_CHAT_OPTION_ID_PREFIX = 'bot-chat:'
 
 function normalizeAgentAlias(value: string): string {
   return value.trim().toLowerCase()

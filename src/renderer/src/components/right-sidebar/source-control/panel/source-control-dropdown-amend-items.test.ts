@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { i18n } from '@/i18n/i18n'
+import {
+  buildAmendDropdownItems,
+  type AmendDropdownItems
+} from './source-control-dropdown-amend-items'
 import { resolveDropdownItems } from './source-control-dropdown-items'
-import type {
-  DropdownActionInputs,
-  DropdownItem
-} from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
+import { deriveDropdownActionContext } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-action-context'
+import type { DropdownActionInputs } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
 import type { GitUpstreamStatus } from '../../../../../../shared/git/status/git-status-types'
 
 function inputs(overrides: Partial<DropdownActionInputs> = {}): DropdownActionInputs {
@@ -22,19 +24,19 @@ function inputs(overrides: Partial<DropdownActionInputs> = {}): DropdownActionIn
   }
 }
 
-function amendRows(overrides: Partial<DropdownActionInputs>): {
-  amend: DropdownItem
-  amendForcePush: DropdownItem
-} {
-  const items = resolveDropdownItems(inputs(overrides))
-  const amend = items.find((item): item is DropdownItem => item.kind === 'amend')
-  const amendForcePush = items.find(
-    (item): item is DropdownItem => item.kind === 'amend_force_push'
-  )
-  if (!amend || !amendForcePush) {
-    throw new Error('amend rows missing')
-  }
-  return { amend, amendForcePush }
+// The menu lists only runnable rows, so eligibility and its reasons are read from the builder.
+function amendRows(overrides: Partial<DropdownActionInputs>): AmendDropdownItems {
+  const resolvedInputs = inputs(overrides)
+  return buildAmendDropdownItems(deriveDropdownActionContext(resolvedInputs), {
+    stagedCount: resolvedInputs.stagedCount,
+    hasMessage: resolvedInputs.hasMessage
+  })
+}
+
+function listedAmendKinds(overrides: Partial<DropdownActionInputs>): string[] {
+  return resolveDropdownItems(inputs(overrides))
+    .map((entry) => entry.kind)
+    .filter((kind) => kind === 'amend' || kind === 'amend_force_push')
 }
 
 const UNPUSHED_HEAD: GitUpstreamStatus = { hasUpstream: true, ahead: 1, behind: 0 }
@@ -177,6 +179,10 @@ describe('amend rows', () => {
     expect(amend.title).toBe('Add staged changes to the last commit, keeping its message')
     expect(amendForcePush.disabled).toBe(true)
     expect(amendForcePush.title).toBe('Last commit is not pushed yet — use Amend Last Commit')
+    expect(listedAmendKinds({ stagedCount: 1, upstreamStatus: UNPUSHED_HEAD })).toEqual(['amend'])
+    expect(listedAmendKinds({ stagedCount: 1, upstreamStatus: PUBLISHED_HEAD })).toEqual([
+      'amend_force_push'
+    ])
   })
 
   it('treats a branch without upstream as unpushed', () => {

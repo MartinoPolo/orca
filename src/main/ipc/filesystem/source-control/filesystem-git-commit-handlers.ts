@@ -1,7 +1,9 @@
 import type { GitCommitAction } from '../../../../shared/git/commands/git-commit-action'
+import type { GitAbortOperationRequest } from '../../../../shared/git/status/git-status-types'
 import { applyCommit, recoverSequencer } from '../../../git/worktrees/checkout/commit-actions'
 import { createBranch } from '../../../git/worktrees/checkout/create-branch'
 import { ipcMain } from 'electron'
+import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import {
   amendCommit,
   commitChanges,
@@ -20,9 +22,12 @@ import type { FilesystemHandlerContext } from '../filesystem-handler-context'
 import { requireReachableGitRoute } from '../../../providers/execution-host-provider-dispatch'
 import { getConnectionExecutionHostId } from '../../../../shared/execution-host/execution-host'
 
-export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerContext): void {
+export function registerFilesystemGitCommitHandlers(
+  context: FilesystemHandlerContext,
+  ipc: IpcHandleRegistrar = ipcMain
+): void {
   const { store } = context
-  ipcMain.handle(
+  ipc.handle(
     'git:createBranch',
     async (
       _event,
@@ -38,11 +43,15 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
   )
   for (const action of ['abort', 'continue'] as const) {
     const method = action === 'abort' ? 'sequencerAbort' : 'sequencerContinue'
-    ipcMain.handle(
+    ipc.handle(
       `git:${method}`,
       async (
         _event,
-        args: { worktreePath: string; operation: GitCommitAction; connectionId?: string }
+        args: {
+          worktreePath: string
+          operation: GitCommitAction
+          connectionId?: string
+        } & GitAbortOperationRequest
       ) => {
         requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
         const worktreePath = await resolveRegisteredWorktreePath(args.worktreePath, store)
@@ -51,10 +60,13 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
           args.worktreePath,
           worktreePath
         )
-        return recoverSequencer(worktreePath, args.operation, action, {
-          ...gitOptions,
-          admissionTier: 'interactive'
-        })
+        return recoverSequencer(
+          worktreePath,
+          args.operation,
+          action,
+          { ...gitOptions, admissionTier: 'interactive' },
+          { expectedRunIdentity: args.expectedRunIdentity }
+        )
       }
     )
   }
@@ -62,7 +74,7 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
     ['cherryPick', 'cherry-pick'],
     ['revert', 'revert']
   ] as const) {
-    ipcMain.handle(
+    ipc.handle(
       `git:${method}`,
       async (_event, args: { worktreePath: string; commitId: string; connectionId?: string }) => {
         requireReachableGitRoute(getConnectionExecutionHostId(args.connectionId))
@@ -79,7 +91,7 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
       }
     )
   }
-  ipcMain.handle(
+  ipc.handle(
     'git:commit',
     async (
       _event,
@@ -102,7 +114,7 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
       })
     }
   )
-  ipcMain.handle(
+  ipc.handle(
     'git:amendCommit',
     async (
       _event,
@@ -143,7 +155,7 @@ export function registerFilesystemGitCommitHandlers(context: FilesystemHandlerCo
       )
     }
   )
-  ipcMain.handle(
+  ipc.handle(
     'git:completeMerge',
     async (
       _event,

@@ -16,6 +16,7 @@ import {
 import type { OrcaRuntimeService } from '../../../../orca-runtime'
 import type { WorkerStartInput } from './start/worker-start-input'
 import { chatWorkerMode } from '../chat-assignee-admission'
+import { preflightWorkerAgentOnHost } from './start/launch/worker-agent-host-preflight'
 import {
   downgradeWorkerStartModeForLaunchProfile,
   type WorkerStartModeReceipt
@@ -134,14 +135,13 @@ export function resolveLocalWorkerLaunchProfile(
 }
 
 /** The host's start mode for a local worker and its launch profile; a profile worker runs the profile's command, so it never starts as a chat. */
-export function startModeWithProfile(
-  runtime: WorkerLaunchProfileRuntime,
-  agent: TuiAgent | undefined,
+export async function startModeWithProfile(
   params: Pick<WorkerStartInput, 'terminal' | 'launchProfile' | 'from'>,
-  hostMode: WorkerStartModeReceipt,
+  host: Parameters<typeof preflightWorkerAgentOnHost>[0] & { runtime: WorkerLaunchProfileRuntime },
   chat: Parameters<typeof chatWorkerMode>[1]
-): { mode: WorkerStartModeReceipt; launchProfile: AgentLaunchProfile | undefined } {
-  const launchProfile = resolveLocalWorkerLaunchProfile(runtime, agent, params)
+): Promise<{ mode: WorkerStartModeReceipt; launchProfile: AgentLaunchProfile | undefined }> {
+  const hostMode = await preflightWorkerAgentOnHost(host)
+  const launchProfile = resolveLocalWorkerLaunchProfile(host.runtime, host.agent, params)
   const mode = chatWorkerMode(hostMode, chat)
   return {
     mode: launchProfile ? downgradeWorkerStartModeForLaunchProfile(mode) : mode,

@@ -28,6 +28,7 @@ import type { NewTabAgentMenuModel } from './launch-menu/new-tab-agent-menu-mode
 import { useAgentPickerDraftScope } from './AgentLaunchSetupButton'
 import { AgentLaunchPickerMenu } from './AgentLaunchPickerMenu'
 import { AgentLaunchPickerDropdown } from './AgentLaunchPickerDropdown'
+import { AgentLaunchPickerTriggerLabel } from './AgentLaunchPickerTriggerLabel'
 import { AgentLaunchDefaultsFields } from './AgentLaunchDefaultsFields'
 import type { AgentPickerChoice } from './agent-picker-search-rows'
 import { agentPickerBlankTerminalMatches } from '@/lib/agent-catalog/agent-picker-search'
@@ -47,10 +48,11 @@ import {
   type AgentPickerEntry
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 
-export { launchModelLabel } from './launch-model-label'
+export { launchModelLabel } from './agent-launch-model-label'
 
 const AGENT_LAUNCH_PICKER_SIDE_OFFSET = 4
 const AGENT_LAUNCH_PICKER_COLLISION_PADDING = 8
+const PLACEMENT_GAP = AGENT_LAUNCH_PICKER_SIDE_OFFSET + AGENT_LAUNCH_PICKER_COLLISION_PADDING
 
 const portalOrInline = (node: ReactNode, container: HTMLElement | null | undefined) =>
   container ? createPortal(node, container) : container === undefined ? node : null
@@ -62,6 +64,8 @@ export const AgentLaunchPicker = memo(
     entries: suppliedEntries,
     triggerLabel,
     triggerDetail,
+    triggerIcon,
+    defaultModelLabel,
     inline,
     draftScope,
     worktreeId,
@@ -91,6 +95,11 @@ export const AgentLaunchPicker = memo(
     triggerLabel?: string
     /** Muted after triggerLabel, as the launch summary follows an agent's name. */
     triggerDetail?: string
+    /** In place of the agent's icon, with triggerLabel, for a choice that names no agent: the
+     *  label reads muted, as a placeholder. */
+    triggerIcon?: ReactNode
+    /** Model already resolved by the owning settings page, for the trigger summary only. */
+    defaultModelLabel?: string
     inline?: boolean
     draftScope?: object
     worktreeId?: string
@@ -106,7 +115,8 @@ export const AgentLaunchPicker = memo(
     emptyLabel?: string
     /** True when this launch is the terminal, so the closed field says "(CLI)". */
     cli?: boolean
-    /** Non-agent choices, shown as full-width rows under the agents and listed by search. */
+    /** Non-agent choices, shown as full-width rows under the agents (`leading`: over them) and
+     *  listed by search. */
     choices?: readonly AgentPickerChoice[]
     onSelectBlankTerminal?: () => void
     onTriggerEnter?: () => void
@@ -144,6 +154,7 @@ export const AgentLaunchPicker = memo(
       }
     }, [])
     const [open, setOpenState] = useState(false)
+    const leading = choices?.filter((choice) => choice.leading).length ?? 0
     // Why: typing on the closed trigger opens the menu with that key already in the search field.
     const [initialQuery, setInitialQuery] = useState('')
     const [placement, setPlacement] = useState<AgentLaunchPickerPlacement>()
@@ -154,17 +165,13 @@ export const AgentLaunchPicker = memo(
           setInitialQuery('')
         } else if (trigger.current) {
           setPlacement(
-            readAgentLaunchPickerPlacement(
-              trigger.current,
-              AGENT_LAUNCH_PICKER_SIDE_OFFSET + AGENT_LAUNCH_PICKER_COLLISION_PADDING,
-              inline
-            )
+            readAgentLaunchPickerPlacement(trigger.current, PLACEMENT_GAP, inline, leading)
           )
         }
         setOpenState(next)
         onOpenChange?.(next)
       },
-      [inline, onOpenChange]
+      [inline, onOpenChange, leading]
     )
     const [selected, setSelected] = useState<AgentPickerEntry['agent']>()
     const observedEntries = useAgentLaunchPickerInventory(
@@ -232,8 +239,8 @@ export const AgentLaunchPicker = memo(
         return ''
       }
       const [, parsed]: [unknown, AgentPickerDraft] = JSON.parse(summaryKey)
-      return agentLaunchSetupSummary(entry, parsed, pickedModel).join(' · ')
-    }, [entry, summaryKey, pickedModel])
+      return agentLaunchSetupSummary(entry, parsed, pickedModel, defaultModelLabel).join(' · ')
+    }, [entry, summaryKey, pickedModel, defaultModelLabel])
     const surface =
       entry && !setupDisabled && !selectAgentOnTab && !entry.textGeneration
         ? cli
@@ -242,13 +249,16 @@ export const AgentLaunchPicker = memo(
         : cli
           ? 'terminal'
           : undefined
+    const selectLabel = t('agentPicker.select', 'Select agent')
     const agentLabel = agent
       ? surface === 'terminal'
         ? rowLabel({ kind: 'cli', agent }, t)
         : surface === 'chat'
           ? `${entry?.label ?? getAgentLabel(agent)} ${t('agentPicker.chatTag', '(Chat)')}`
           : (entry?.label ?? getAgentLabel(agent))
-      : (emptyLabel ?? t('agentPicker.select', 'Select agent'))
+      : (emptyLabel ?? selectLabel)
+    const shownLabel = triggerLabel ?? agentLabel
+    const triggerName = shownLabel === selectLabel ? selectLabel : `${selectLabel}, ${shownLabel}`
     const close = useCallback(() => setOpen(false), [setOpen])
     const tabbed = model.state === 'settled' && !setupDisabled
     const blankTerminal: AgentPickerChoice | null = onSelectBlankTerminal
@@ -278,7 +288,8 @@ export const AgentLaunchPicker = memo(
               ref={trigger}
               type="button"
               data-agent-launch-picker-trigger="true"
-              aria-label={inline ? undefined : t('agentPicker.select', 'Select agent')}
+              // Why: the name carries the shown choice, as screen readers and voice control read it.
+              aria-label={inline ? undefined : triggerName}
               variant="outline"
               size={inline ? 'xs' : 'default'}
               className={inline ? 'min-w-0 max-w-full' : 'w-full min-w-0'}
@@ -307,15 +318,12 @@ export const AgentLaunchPicker = memo(
                 }
               }}
             >
-              {agent ? <AgentVariantIcon agent={agent} size={14} /> : null}
-              <span className="min-w-0 flex-1 truncate text-left">
-                {triggerLabel ?? agentLabel}
-                {triggerLabel && triggerDetail ? (
-                  <span className="text-muted-foreground"> · {triggerDetail}</span>
-                ) : !triggerLabel && agent && summary ? (
-                  <span className="text-muted-foreground"> · {summary}</span>
-                ) : null}
-              </span>
+              <AgentLaunchPickerTriggerLabel
+                icon={triggerIcon ?? (agent ? <AgentVariantIcon agent={agent} size={14} /> : null)}
+                label={shownLabel}
+                detail={triggerLabel ? triggerDetail : agent ? summary : undefined}
+                muted={Boolean(triggerIcon)}
+              />
               <ChevronDown
                 className={inline ? 'size-3 opacity-60' : 'size-3.5 text-muted-foreground'}
               />
@@ -391,9 +399,7 @@ export const AgentLaunchPicker = memo(
                 runLaunch={runLaunch}
               />
             ) : (
-              <DropdownMenuItem disabled>
-                {t('agentPicker.select', 'Select agent')}
-              </DropdownMenuItem>
+              <DropdownMenuItem disabled>{selectLabel}</DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>

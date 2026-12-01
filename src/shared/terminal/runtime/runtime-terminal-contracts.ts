@@ -12,11 +12,6 @@ import type { TerminalPaneLayoutNode } from '../../workspace-layout/terminal-tab
 import type { TerminalAgent } from '../../agent-status/identity/terminal-agent'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 
-export type RuntimeTerminalAgentSession = Pick<
-  AgentSessionResume.AgentProviderSessionMetadata,
-  'id' | 'transcriptPath'
->
-
 export type RuntimeTerminalSummary = {
   handle: string
   ptyId: string | null
@@ -39,7 +34,7 @@ export type RuntimeTerminalSummary = {
   /** Host-resolved observed agent identity; absent when unknown. Does not imply launch support. */
   agentIdentity?: TerminalAgent
   /** Hook-reported session of the `agentIdentity` agent; absent when unknown, owned by another agent, or the host predates it. */
-  agentSession?: RuntimeTerminalAgentSession
+  agentSession?: Pick<AgentSessionResume.AgentProviderSessionMetadata, 'id' | 'transcriptPath'>
   /** Absent while running or when the host predates the field; never infer a clean finish. */
   exitCause?: TerminalExitCause
   /** Absent when the host predates the field or could not name the execution host. */
@@ -117,6 +112,16 @@ export type RuntimeTerminalListResult = {
   truncated: boolean
   /** Absent from hosts that predate the field; treat that scope as unverifiable. */
   hostScope?: RuntimeTerminalListHostScope
+}
+
+/** A `terminal.list` row asked for with `includePreview: false`: the host leaves `preview` out. */
+export type RuntimeTerminalSummaryWithoutPreview = Omit<RuntimeTerminalSummary, 'preview'>
+
+export type RuntimeTerminalListResultWithoutPreview = Omit<
+  RuntimeTerminalListResult,
+  'terminals'
+> & {
+  terminals: RuntimeTerminalSummaryWithoutPreview[]
 }
 
 export type RuntimeTerminalOrphanAdoptionClaim = {

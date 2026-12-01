@@ -1,10 +1,19 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import type { AgentProfileSelection } from '../../../../shared/agent-launch-profile-agents'
 
-type ComposerAgentProfilePick = {
+type ComposerAgentProfilePicker = {
   options: readonly AgentProfileSelection[]
+  selected: AgentProfileSelection | null
+  onSelect: (selection: AgentProfileSelection) => void
+}
+
+type ComposerAgentProfilePick = {
   activeProfile: AgentProfileSelection | null
   setPickedProfile: (selection: AgentProfileSelection | null) => void
+  /** Picker props for the offered profiles (absent when none); picking one also selects its agent's terminal. */
+  pickerFor: (
+    selectAgentTerminal: (agent: AgentProfileSelection['agent'], surface: 'terminal') => void
+  ) => ComposerAgentProfilePicker | undefined
 }
 
 /** The picked launch profile, while the composer's current target still offers it. */
@@ -19,26 +28,16 @@ export function useComposerAgentProfilePick(
           option.agent === pickedProfile.agent && option.profile.id === pickedProfile.profile.id
       ) ?? null)
     : null
-  return { options, activeProfile, setPickedProfile }
-}
-
-/** Picker props for the offered profiles (absent when none); picking one also selects its agent's terminal. */
-export function useComposerAgentProfilePicker(
-  { options, activeProfile, setPickedProfile }: ComposerAgentProfilePick,
-  selectAgentTerminal: (agent: AgentProfileSelection['agent'], surface: 'terminal') => void
-):
-  | {
-      options: readonly AgentProfileSelection[]
-      selected: AgentProfileSelection | null
-      onSelect: (selection: AgentProfileSelection) => void
-    }
-  | undefined {
-  const onSelect = useCallback(
-    (selection: AgentProfileSelection) => {
-      selectAgentTerminal(selection.agent, 'terminal')
-      setPickedProfile(selection)
-    },
-    [selectAgentTerminal, setPickedProfile]
-  )
-  return options.length > 0 ? { options, selected: activeProfile, onSelect } : undefined
+  const pickerFor: ComposerAgentProfilePick['pickerFor'] = (selectAgentTerminal) =>
+    options.length > 0
+      ? {
+          options,
+          selected: activeProfile,
+          onSelect: (selection) => {
+            selectAgentTerminal(selection.agent, 'terminal')
+            setPickedProfile(selection)
+          }
+        }
+      : undefined
+  return { activeProfile, setPickedProfile, pickerFor }
 }
