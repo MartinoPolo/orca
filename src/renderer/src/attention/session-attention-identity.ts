@@ -78,14 +78,14 @@ function resolveExecutionHostId(args: {
   return args.resolveFallbackExecutionHostId?.() ?? LOCAL_EXECUTION_HOST_ID
 }
 
+/** The workspace's owning host, independent of focus so a session keeps one identity across host switches. */
 export function resolveSessionAttentionWorkspaceFallback(args: {
   worktree?: Pick<Worktree, 'hostId'>
   repo?: Pick<Repo, 'connectionId' | 'executionHostId'>
-  defaultHostId?: ExecutionHostId
 }): ExecutionHostId {
   return args.worktree
-    ? getWorktreeExecutionHostId(args.worktree, args.repo, args.defaultHostId)
-    : (args.defaultHostId ?? LOCAL_EXECUTION_HOST_ID)
+    ? getWorktreeExecutionHostId(args.worktree, args.repo)
+    : LOCAL_EXECUTION_HOST_ID
 }
 
 export function hasSessionAttentionIdentityCandidate(args: {

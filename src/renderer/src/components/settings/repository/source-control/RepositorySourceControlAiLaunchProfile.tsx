@@ -7,7 +7,7 @@ import {
 } from '../../../../../../shared/agent-launch-profile-agents'
 import { Label } from '../../../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../ui/select'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 
 const DEFAULT_ACCOUNT = 'default'
 const PROFILE_AGENTS: ProfileAgent[] = ['claude', 'pi']
@@ -23,10 +23,11 @@ export function RepositorySourceControlAiLaunchProfile({
   settings,
   onChange
 }: RepositorySourceControlAiLaunchProfileProps): React.JSX.Element | null {
+  const t = useTranslate()
   const options = PROFILE_AGENTS.flatMap((agent) =>
     getAgentLaunchProfiles(settings ?? {}, agent).map((profile) => ({
       id: profile.id,
-      label: translate(
+      label: t(
         'settings.agentLaunchProfiles.sourceControlAccountOption',
         '{{profileName}} ({{agentName}})',
         { profileName: profile.name, agentName: AGENT_LAUNCH_PROFILE_AGENTS[agent].label }
@@ -41,13 +42,10 @@ export function RepositorySourceControlAiLaunchProfile({
     <div className="flex flex-col gap-2 rounded-md border border-border px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0 space-y-0.5">
         <Label>
-          {translate(
-            'settings.agentLaunchProfiles.sourceControlAccountLabel',
-            'Text generation account'
-          )}
+          {t('settings.agentLaunchProfiles.sourceControlAccountLabel', 'Text generation account')}
         </Label>
         <p className="text-[11px] text-muted-foreground">
-          {translate(
+          {t(
             'settings.agentLaunchProfiles.sourceControlAccountHelper',
             'Commit messages and pull request details in this repository run under this profile when they use its agent. Applies on this computer only.'
           )}
@@ -64,10 +62,7 @@ export function RepositorySourceControlAiLaunchProfile({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={DEFAULT_ACCOUNT}>
-            {translate(
-              'settings.agentLaunchProfiles.sourceControlAccountDefault',
-              'Default account'
-            )}
+            {t('settings.agentLaunchProfiles.sourceControlAccountDefault', 'Default account')}
           </SelectItem>
           {options.map((option) => (
             <SelectItem key={option.id} value={option.id}>

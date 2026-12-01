@@ -15,6 +15,7 @@ import {
 import { getCommitMessageModelDiscoveryHostKey } from '../../../../shared/source-control/ai/generation/commit-message-host-key'
 import { getPullRequestDraftContext } from '../../../text-generation/pull-request-context/pull-request-context'
 import { prepareSourceControlGenerationEnvironment } from '../../../text-generation/execution/source-control-launch-profile-environment'
+import { prepareLocalCommitMessageAgentEnv } from '../../../text-generation/execution/commit-message-agent-environment'
 import { SSH_HOST_NOT_SERVED_MESSAGE } from '../../../providers/ssh-host-not-served-error'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
@@ -139,7 +140,8 @@ export function registerFilesystemGitPullRequestGenerationHandlers(
         repoAi: repo?.sourceControlAi,
         settings: baseSettings,
         resolvers: commitMessageAgentEnv,
-        target: getLocalAgentRuntimeTarget(gitOptions)
+        target: getLocalAgentRuntimeTarget(gitOptions),
+        prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
       })
       if (!localEnv.ok) {
         return { success: false, error: localEnv.error }

@@ -60,8 +60,8 @@ export function AgentsPane({
 }: AgentsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const updateSettingsOrThrow = useAppStore((state) => state.updateSettingsOrThrow)
-  const showsLaunchProfiles =
-    !isPairedWebClientWindow() && !settings.activeRuntimeEnvironmentId?.trim()
+  // Launch profiles are desktop-local accounts, so only this machine's scope edits them.
+  const showsLaunchProfiles = !isPairedWebClientWindow() && hostScope.target.kind === 'local'
   return (
     <div className="space-y-8">
       <AgentLaunchSettingsSection

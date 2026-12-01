@@ -14,7 +14,7 @@ import {
   getAgentLaunchProfiles,
   type ProfileAgent
 } from '../../../../../../shared/agent-launch-profile-agents'
-import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
@@ -56,6 +56,15 @@ const EMPTY_DRAFT: ProfileDraft = {
   remoteAgentDirectory: ''
 }
 
+async function applySettingsUpdate(update: () => void | Promise<void>): Promise<boolean> {
+  try {
+    await update()
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function AgentLaunchProfilesSetting({
   agent,
   settings,
@@ -65,6 +74,7 @@ export function AgentLaunchProfilesSetting({
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
 }): React.JSX.Element {
+  const t = useTranslate()
   const agentSettings = PROFILE_AGENT_SETTINGS[agent]
   const agentName = AGENT_LAUNCH_PROFILE_AGENTS[agent].label
   const profiles = getAgentLaunchProfiles(settings, agent)
@@ -84,16 +94,15 @@ export function AgentLaunchProfilesSetting({
     pendingRef.current = true
     setPending(true)
     setError(null)
-    try {
-      await updateSettings(agentSettings.toSettingsUpdate(nextProfiles))
-      return true
-    } catch {
+    const saved = await applySettingsUpdate(() =>
+      updateSettings(agentSettings.toSettingsUpdate(nextProfiles))
+    )
+    pendingRef.current = false
+    setPending(false)
+    if (!saved) {
       setError(failureMessage)
-      return false
-    } finally {
-      pendingRef.current = false
-      setPending(false)
     }
+    return saved
   }
 
   const saveDraft = async (): Promise<void> => {
@@ -103,7 +112,7 @@ export function AgentLaunchProfilesSetting({
     const remoteAgentDirectory = draft.remoteAgentDirectory.trim()
     if (remoteAgentDirectory && !normalizeRemoteAgentDirectory(remoteAgentDirectory)) {
       setError(
-        translate(
+        t(
           'settings.agentLaunchProfiles.invalidRemoteDirectory',
           'Enter a remote folder inside the SSH home, such as {{example}}.',
           { example: agentSettings.remoteDirectoryPlaceholder }
@@ -117,7 +126,7 @@ export function AgentLaunchProfilesSetting({
     })
     if (!profile) {
       setError(
-        translate(
+        t(
           'settings.agentLaunchProfiles.invalidProfile',
           'Enter a name, command, and explicit absolute account directory.'
         )
@@ -130,9 +139,7 @@ export function AgentLaunchProfilesSetting({
         normalizeAgentProfileName(candidate.name) === normalizeAgentProfileName(profile.name)
     )
     if (duplicateName) {
-      setError(
-        translate('settings.agentLaunchProfiles.duplicateName', 'Profile names must be unique.')
-      )
+      setError(t('settings.agentLaunchProfiles.duplicateName', 'Profile names must be unique.'))
       return
     }
     const conflicts = otherProfiles.some(
@@ -147,7 +154,7 @@ export function AgentLaunchProfilesSetting({
     )
     if (conflicts) {
       setError(
-        translate(
+        t(
           'settings.agentLaunchProfiles.overlappingDirectory',
           'Account directories cannot be the same or nested inside one another.'
         )
@@ -160,7 +167,7 @@ export function AgentLaunchProfilesSetting({
     if (
       await commitProfiles(
         nextProfiles,
-        translate(
+        t(
           'settings.agentLaunchProfiles.saveError',
           'Could not save this {{agentName}} profile. Try again.',
           { agentName }
@@ -177,7 +184,7 @@ export function AgentLaunchProfilesSetting({
     }
     await commitProfiles(
       profiles.filter((candidate) => candidate.id !== profileId),
-      translate(
+      t(
         'settings.agentLaunchProfiles.removeError',
         'Could not remove this {{agentName}} profile. Try again.',
         { agentName }
@@ -188,10 +195,10 @@ export function AgentLaunchProfilesSetting({
   return (
     <section className="space-y-3">
       <SettingsSubsectionHeader
-        title={translate('settings.agentLaunchProfiles.title', '{{agentName}} profiles', {
+        title={t('settings.agentLaunchProfiles.title', '{{agentName}} profiles', {
           agentName
         })}
-        description={translate(
+        description={t(
           'settings.agentLaunchProfiles.description',
           'Add {{agentName}} accounts with a fixed command and account directory; credentials stay in that directory. A remote folder (~/…) makes the profile available on SSH hosts, resolved against each host’s home. Profiles are not offered for WSL or paired runtimes. On Windows, the command must be valid in the configured native terminal shell (for example Git Bash for POSIX wrapper functions).',
           { agentName }
@@ -211,7 +218,7 @@ export function AgentLaunchProfilesSetting({
             }}
           >
             <Plus />
-            {translate('settings.agentLaunchProfiles.addProfile', 'Add profile')}
+            {t('settings.agentLaunchProfiles.addProfile', 'Add profile')}
           </Button>
         }
       />
@@ -223,7 +230,7 @@ export function AgentLaunchProfilesSetting({
                 <p className="text-sm font-medium">{profile.name}</p>
                 <p className="truncate font-mono text-xs text-muted-foreground">
                   {profile.remoteAgentDirectory
-                    ? translate(
+                    ? t(
                         'settings.agentLaunchProfiles.directorySummary',
                         '{{localDirectory}} · SSH {{remoteDirectory}}',
                         {
@@ -238,11 +245,9 @@ export function AgentLaunchProfilesSetting({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label={translate(
-                  'settings.agentLaunchProfiles.editProfile',
-                  'Edit {{profileName}}',
-                  { profileName: profile.name }
-                )}
+                aria-label={t('settings.agentLaunchProfiles.editProfile', 'Edit {{profileName}}', {
+                  profileName: profile.name
+                })}
                 disabled={pending}
                 onClick={() => {
                   if (pendingRef.current) {
@@ -258,7 +263,7 @@ export function AgentLaunchProfilesSetting({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label={translate(
+                aria-label={t(
                   'settings.agentLaunchProfiles.removeProfile',
                   'Remove {{profileName}}',
                   { profileName: profile.name }
@@ -273,7 +278,7 @@ export function AgentLaunchProfilesSetting({
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          {translate(
+          {t(
             'settings.agentLaunchProfiles.defaultAvailable',
             'Default {{agentName}} remains available.',
             { agentName }
@@ -289,7 +294,7 @@ export function AgentLaunchProfilesSetting({
         <div className="space-y-3 rounded-md border border-border p-3">
           <div className="space-y-1">
             <Label htmlFor={fieldId('name')}>
-              {translate('settings.agentLaunchProfiles.nameLabel', 'Name')}
+              {t('settings.agentLaunchProfiles.nameLabel', 'Name')}
             </Label>
             <Input
               id={fieldId('name')}
@@ -301,7 +306,7 @@ export function AgentLaunchProfilesSetting({
           </div>
           <div className="space-y-1">
             <Label htmlFor={fieldId('command')}>
-              {translate('settings.agentLaunchProfiles.commandLabel', 'Command')}
+              {t('settings.agentLaunchProfiles.commandLabel', 'Command')}
             </Label>
             <Input
               id={fieldId('command')}
@@ -313,7 +318,7 @@ export function AgentLaunchProfilesSetting({
           </div>
           <div className="space-y-1">
             <Label htmlFor={fieldId('directory')}>
-              {translate('settings.agentLaunchProfiles.accountDirectoryLabel', 'Account directory')}
+              {t('settings.agentLaunchProfiles.accountDirectoryLabel', 'Account directory')}
             </Label>
             <Input
               id={fieldId('directory')}
@@ -326,10 +331,7 @@ export function AgentLaunchProfilesSetting({
           </div>
           <div className="space-y-1">
             <Label htmlFor={fieldId('remote-directory')}>
-              {translate(
-                'settings.agentLaunchProfiles.remoteDirectoryLabel',
-                'Remote folder (optional)'
-              )}
+              {t('settings.agentLaunchProfiles.remoteDirectoryLabel', 'Remote folder (optional)')}
             </Label>
             <Input
               id={fieldId('remote-directory')}
@@ -352,10 +354,10 @@ export function AgentLaunchProfilesSetting({
                 }
               }}
             >
-              {translate('settings.agentLaunchProfiles.cancel', 'Cancel')}
+              {t('settings.agentLaunchProfiles.cancel', 'Cancel')}
             </Button>
             <Button type="button" size="sm" disabled={pending} onClick={() => void saveDraft()}>
-              {translate('settings.agentLaunchProfiles.save', 'Save')}
+              {t('settings.agentLaunchProfiles.save', 'Save')}
             </Button>
           </div>
         </div>

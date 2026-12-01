@@ -1,4 +1,5 @@
 import type { AppState } from '@/store/types'
+import { selectFolderWorkspaces } from '@/store/workspaces/catalog/workspace-record-fields'
 import { getConnectionIdFromState } from '@/lib/workspace/ownership/connection-owner-resolution'
 import { getLocalProjectExecutionRuntimeContext } from '@/runtime/hosts/preflight/local-preflight-context'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
@@ -62,7 +63,7 @@ export function resolveAgentProfileLaunchTarget(
   const platform = options.platform ?? getRendererAppPlatform()
   const workspaceKey = parseWorkspaceKey(worktreeId)
   if (workspaceKey?.type === 'folder') {
-    const folder = state.folderWorkspaces.find(
+    const folder = selectFolderWorkspaces(state).find(
       (candidate) => candidate.id === workspaceKey.folderWorkspaceId
     )
     if (!folder) {

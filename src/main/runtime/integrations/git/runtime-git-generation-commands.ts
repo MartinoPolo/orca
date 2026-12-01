@@ -248,7 +248,8 @@ export class RuntimeGitGenerationCommands {
       repoAi: target.repo?.sourceControlAi,
       settings: this.host.getRuntimeSettings(),
       resolvers: this.host.getCommitMessageAgentEnvironment?.(),
-      target: localAgentRuntimeTargetForTarget(target)
+      target: localAgentRuntimeTargetForTarget(target),
+      prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
     })
   }
 

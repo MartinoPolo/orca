@@ -18,7 +18,6 @@ import {
   isWorkProjectPriorityRaised,
   WORK_PROJECT_PRIORITY_SHIFT
 } from '../../../../../shared/session-effective-priority'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import './activity-thread-controls'
 import { ActivityThreadOptionsMenu } from './activity-thread-options-menu'
@@ -34,6 +33,7 @@ export function ActivityAttentionScopeControl({
   value: ThreadReadFilter
   onChange: (value: ThreadReadFilter) => void
 }): React.JSX.Element {
+  const t = useTranslate()
   return (
     <ToggleGroup
       type="single"
@@ -45,14 +45,12 @@ export function ActivityAttentionScopeControl({
           onChange(scope)
         }
       }}
-      aria-label={translate('sessionAttention.scope.aria', 'Activity scope')}
+      aria-label={t('sessionAttention.scope.aria', 'Activity scope')}
     >
       <ToggleGroupItem value="attention">
-        {translate('sessionAttention.scope.attention', 'Attention')}
+        {t('sessionAttention.scope.attention', 'Attention')}
       </ToggleGroupItem>
-      <ToggleGroupItem value="all">
-        {translate('sessionAttention.scope.all', 'All')}
-      </ToggleGroupItem>
+      <ToggleGroupItem value="all">{t('sessionAttention.scope.all', 'All')}</ToggleGroupItem>
     </ToggleGroup>
   )
 }

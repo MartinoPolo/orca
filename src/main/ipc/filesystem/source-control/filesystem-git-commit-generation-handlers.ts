@@ -19,6 +19,7 @@ import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-w
 import { withLinkedIssueDraftContext } from '../../../../shared/source-control/ai/recipes/source-control-ai-action-variables'
 import { resolveSourceControlAiLinkedIssue } from '../../source-control/source-control-ai-linked-issue'
 import { prepareSourceControlGenerationEnvironment } from '../../../text-generation/execution/source-control-launch-profile-environment'
+import { prepareLocalCommitMessageAgentEnv } from '../../../text-generation/execution/commit-message-agent-environment'
 import {
   CANCELED_GENERATION_RESULT,
   runCancelableLocalGeneration
@@ -107,7 +108,8 @@ export function registerFilesystemGitCommitGenerationHandlers(
             repoAi: repo?.sourceControlAi,
             settings: baseSettings,
             resolvers: commitMessageAgentEnv,
-            target: getLocalAgentRuntimeTarget(gitOptions)
+            target: getLocalAgentRuntimeTarget(gitOptions),
+            prepareLocalAgentEnvironment: prepareLocalCommitMessageAgentEnv
           })
           if (!localEnv.ok) {
             return { success: false, error: localEnv.error }

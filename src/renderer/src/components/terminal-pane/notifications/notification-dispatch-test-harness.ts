@@ -32,7 +32,7 @@ export type NotificationDispatchMockState = {
     string,
     { launchConfig: { agentArgs: string }; identity: { agentType?: string } }
   >
-  agentStatusByPaneKey: Record<string, AgentStatusEntry>
+  agentStatusByPaneKey: Map<string, AgentStatusEntry>
   worktreesByRepo: Record<
     string,
     {
@@ -112,7 +112,7 @@ function buildNotificationDispatchMockState(): NotificationDispatchMockState {
     },
     browserTabsByWorktree: {},
     agentLaunchConfigByPaneKey: {},
-    agentStatusByPaneKey: { [PANE_KEY]: makeAgentStatus(PANE_KEY) },
+    agentStatusByPaneKey: new Map([[PANE_KEY, makeAgentStatus(PANE_KEY)]]),
     worktreesByRepo: {
       repo1: [
         { id: 'wt-primary', repoId: 'repo1', displayName: 'master', branch: 'master' },
@@ -181,7 +181,7 @@ export function createNotificationDispatchStoreModuleMock(): Record<string, unkn
     useAppStore: {
       getState: () => ({
         ...mockState,
-        agentStatusByPaneKey: acceptedAgentStatuses(Object.entries(mockState.agentStatusByPaneKey))
+        agentStatusByPaneKey: acceptedAgentStatuses(mockState.agentStatusByPaneKey)
       })
     }
   }

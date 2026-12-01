@@ -151,8 +151,7 @@ describe('session attention cross-surface identity', () => {
     })
     const [activityThread] = buildAgentPaneThreads({
       ...activity,
-      sessionAttentionMetadataByIdentity: useAppStore.getState().sessionAttentionMetadataByIdentity,
-      defaultHostId: 'runtime:worktree-host'
+      sessionAttentionMetadataByIdentity: useAppStore.getState().sessionAttentionMetadataByIdentity
     })
 
     expect(activityThread).toMatchObject({
@@ -217,8 +216,7 @@ describe('session attention cross-surface identity', () => {
     })
     const [activityThread] = buildAgentPaneThreads({
       ...activity,
-      sessionAttentionMetadataByIdentity: useAppStore.getState().sessionAttentionMetadataByIdentity,
-      defaultHostId: 'local'
+      sessionAttentionMetadataByIdentity: useAppStore.getState().sessionAttentionMetadataByIdentity
     })
 
     expect(activityThread.sessionIdentity).toBe(identity)
