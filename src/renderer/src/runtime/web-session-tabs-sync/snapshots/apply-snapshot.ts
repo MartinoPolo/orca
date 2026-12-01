@@ -22,6 +22,7 @@ import { buildWebSessionTabsFinalPatch } from './apply-final-patch'
 import { isFrameDrawnServerWorkspace } from '../frame-drawn/frame-drawn-server-workspace-set'
 import { buildFrameDrawnWorkspaceStatusPatch } from '../frame-drawn/frame-drawn-workspace-status-patch'
 import { indexMirroredTerminalSurfaces } from '../terminal-handles/mirrored-terminal-handle-index'
+import { indexMirroredSessionStatuses } from '../agent-status/mirrored-session-status-index'
 
 export function applyWebSessionTabsSnapshotWithContext(
   state: WebSessionTabsSyncState,
@@ -52,6 +53,9 @@ export function applyWebSessionTabsSnapshotWithContext(
       )
     : {}
   const worktreeId = rawSnapshot.worktree
+  if (options?.contentScope !== 'agent-session') {
+    indexMirroredSessionStatuses(environmentId, rawSnapshot)
+  }
   // Switch point: ORCA_LAYOUT_OWNER_IS_MAIN && — every mirror write (single, batch, operations) passes here.
   const previousSnapshotTabIds =
     ORCA_LAYOUT_OWNER_IS_MAIN && options?.contentScope !== 'agent-session'

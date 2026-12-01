@@ -37,6 +37,10 @@ import {
   resetMirroredTerminalHandlesForTests
 } from '../terminal-handles/mirrored-terminal-handle-index'
 import {
+  forgetMirroredSessionStatuses,
+  resetMirroredSessionStatusesForTests
+} from '../agent-status/mirrored-session-status-index'
+import {
   forgetRetiredEpochCensuses,
   resetRetiredEpochCensusesForTests
 } from './retired-epoch-census'
@@ -104,6 +108,7 @@ export function resetWebSessionTabsSnapshotFreshnessForTests(): void {
   resetWebSessionBrowserPlacementsForTests()
   resetRetiredEpochCensusesForTests()
   resetMirroredTerminalHandlesForTests()
+  resetMirroredSessionStatusesForTests()
 }
 
 export function clearWebSessionTabsTrackingForWorktree(
@@ -128,6 +133,7 @@ export function clearWebSessionTabsTrackingForWorktree(
   clearWebSessionBrowserPlacementsForWorktree(environmentId, worktreeId)
   clearWebSessionTerminalPlacementsForWorktree(environmentId, worktreeId)
   forgetMirroredTerminalHandles(environmentId, worktreeId)
+  forgetMirroredSessionStatuses(environmentId, worktreeId)
   forgetVisibleTabPicksForWorktree(environmentId, worktreeId)
 }
 
@@ -201,6 +207,7 @@ export function clearWebSessionTabsTrackingForEnvironment(environmentId: string)
   clearAllWebRuntimeWakeTerminalRespawn()
   clearWebRuntimeInitialTerminalBootstrapsForEnvironment(trimmedEnvironmentId)
   forgetMirroredTerminalHandles(trimmedEnvironmentId)
+  forgetMirroredSessionStatuses(trimmedEnvironmentId)
 }
 
 export function getWebSessionTabsTrackingGeneration(environmentId: string): number {
