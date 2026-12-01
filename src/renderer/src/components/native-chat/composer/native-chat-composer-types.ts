@@ -104,6 +104,8 @@ export type NativeChatComposerProps = {
   notices?: readonly NativeChatComposerNotice[]
   /** The conversation Up/Down recalls prompts from. */
   recallSource?: NativeChatRecallSource
+  /** A row above the workspace footer, hidden with it while editing or launching. */
+  statusFooter?: React.ReactNode
 }
 
 export type NativeChatComposerHandle = {

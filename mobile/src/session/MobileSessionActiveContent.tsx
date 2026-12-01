@@ -1,4 +1,4 @@
-import { MobileSessionBotIdentity } from './native-chat/MobileSessionBotIdentity'
+import { MobileSessionChatProviders } from './native-chat/MobileSessionChatProviders'
 import { MobileBotCardHostProvider } from './native-chat/transcript/bot-cards/MobileBotCardHostProvider'
 import { nativeChatTerminalRunner } from './native-chat/native-chat-terminal-runner'
 import { useCallback, useMemo, useState } from 'react'
@@ -343,7 +343,7 @@ export function MobileSessionActiveContent({
           >
             <MobileNativeChatForkProvider controller={controller}>
               <MobileBotCardHostProvider {...{ client, hostId, executionHost, hostTitle }}>
-                <MobileSessionBotIdentity controller={controller}>
+                <MobileSessionChatProviders controller={controller}>
                   <MobileNativeChatOverlay
                     controller={nativeChatController}
                     imageSource={nativeChatImageSource}
@@ -378,7 +378,7 @@ export function MobileSessionActiveContent({
                       executionHost === undefined ? openNativeChatAccounts : undefined
                     }
                   />
-                </MobileSessionBotIdentity>
+                </MobileSessionChatProviders>
               </MobileBotCardHostProvider>
             </MobileNativeChatForkProvider>
           </MobileAgentMessageProvider>

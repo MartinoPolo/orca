@@ -8,6 +8,8 @@ import type { AgentQuestionAnsweredInferenceRequest } from '../../../shared/agen
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { getMigrationUnsupportedPtySnapshot } from '../../agent-hooks/observations/migration-unsupported-pty-state'
+import { readAgentSessionStatusSnapshot } from '../../agent-hooks/session-status-file/agent-session-status-files'
+import type { AgentSessionStatusChange } from '../../../shared/agent-status-file/agent-status-file'
 import { registerAgentPaneAuthorityIpcHandlers } from './agent-pane-authority-ipc'
 import { registerAgentStatusRowTeardownIpcHandlers } from './agent-status-row-teardown-ipc'
 import { createAgentPaneAuthorityOwnership } from './agent-pane-authority-ownership'
@@ -33,6 +35,7 @@ export function registerAgentHookHandlers(
   ipcMain.removeHandler('agentStatus:hasVerifiableAgentProcess')
   ipcMain.removeHandler('agentStatus:getMigrationUnsupportedSnapshot')
   ipcMain.removeHandler('agentStatus:hasRestartOffers')
+  ipcMain.removeHandler('agentSessionStatus:getSnapshot')
   registerAgentStatusRowTeardownIpcHandlers()
   registerAgentPaneAuthorityIpcHandlers({
     ownsPty: createAgentPaneAuthorityOwnership({
@@ -70,6 +73,9 @@ export function registerAgentHookHandlers(
   ipcMain.handle(
     'agentStatus:hasRestartOffers',
     (): boolean => (runtime?.terminalWorkerRestartOffers?.list().length ?? 0) > 0
+  )
+  ipcMain.handle('agentSessionStatus:getSnapshot', (): AgentSessionStatusChange[] =>
+    readAgentSessionStatusSnapshot()
   )
   ipcMain.handle(
     'agentStatus:getMigrationUnsupportedSnapshot',

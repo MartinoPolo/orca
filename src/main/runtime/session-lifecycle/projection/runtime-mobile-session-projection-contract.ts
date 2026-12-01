@@ -1,5 +1,6 @@
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import type { AgentStatusIpcPayload } from '../../../../shared/agent-status/contracts/agent-status-ipc-payload'
+import type { AgentSessionStatusFile } from '../../../../shared/agent-status-file/agent-status-file'
 import type { BrowserTabInfo } from '../../../../shared/browser/runtime/runtime-browser-contracts'
 import type {
   RuntimeMobileSessionBrowserTab,
@@ -72,6 +73,7 @@ export type RuntimeMobileSessionProjectionHost = {
     validGroupIds: ReadonlySet<string>
   ): TabGroupLayoutNode | null
   collectTabIds(tabs: readonly RuntimeMobileSessionClientTab[]): Set<string>
+  getSessionStatus?(paneKey: string): AgentSessionStatusFile | undefined
   /** This host's own palette, for a terminal row no window themed. */
   hostTerminalTheme?(): RuntimeMobileTerminalTheme | undefined
 }

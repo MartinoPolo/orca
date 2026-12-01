@@ -69,6 +69,8 @@ export async function activateBackendRuntime(
   const { agentHookRuntimeDeps } = await import('../agent-hooks/runtime/agent-hook-runtime-deps')
   const { installHookStatusSessionTabsRepublish } =
     await import('../agent-hooks/runtime/hook-status-session-tabs-republish')
+  const { installAgentSessionStatusFiles } =
+    await import('../agent-hooks/session-status-file/agent-session-status-files')
   const { startOrcadAgentHookServer, startOrcadManagedAgentHooks, stopOrcadAgentListeners } =
     await import('../orcad/host-runtime/orcad-managed-agent-hooks')
   const { AgentStatusObservedPaneIdentities, AgentStatusObservedPaneIdentityCapture } =
@@ -260,6 +262,7 @@ export async function activateBackendRuntime(
     agentHookServer,
     () => runtime
   )
+  registerCleanup(installAgentSessionStatusFiles(agentHookServer, () => runtime))
   registerCleanup(runtime.attachAgentStatusStore(agentHookServer))
 
   // Headless registration threads Store into persistence; account homes prefer client then host selection.

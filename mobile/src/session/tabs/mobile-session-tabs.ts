@@ -55,6 +55,7 @@ export type MobileSessionTab =
           | 'launchDraftCreatedAt'
           | 'terminalTheme'
           | 'unread'
+          | 'sessionStatus'
         >
       > & {
         status?: RuntimeMobileSessionTerminalClientTab['status']

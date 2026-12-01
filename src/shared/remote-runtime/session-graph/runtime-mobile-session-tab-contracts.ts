@@ -8,6 +8,7 @@ import type { TerminalColorOverrides } from '../../terminal-themes/terminal-colo
 import type { TerminalLayoutSnapshot, TerminalTab } from '../../workspace-layout/terminal-tab-types'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import type { StructuredAgentId } from '../../agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import type { AgentSessionStatusFile } from '../../agent-status-file/agent-status-file'
 
 export type RuntimeMobileSessionTerminalTab = {
   type: 'terminal'
@@ -34,6 +35,8 @@ export type RuntimeMobileSessionTerminalTab = {
   unread?: true
   /** Event-only lead-turn end time for paired clients; never persisted in AgentStatusEntry. */
   turnCompletedAt?: number
+  /** The local Claude statusline's status file for this pane; main fills it, older and remote hosts omit it. */
+  sessionStatus?: AgentSessionStatusFile
   launchAgent?: TuiAgent
   /** Whether the host's launch owner attests that the Orca launch it admitted still runs here; older hosts omit it. */
   launchAttested?: boolean

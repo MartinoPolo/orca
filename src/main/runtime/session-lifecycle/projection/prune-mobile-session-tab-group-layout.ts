@@ -1,4 +1,5 @@
 import { rendererStatusReplica } from '../../session-graph/renderer-status-replica'
+import { readAgentSessionStatus } from '../../../agent-hooks/session-status-file/agent-session-status-files'
 import { selectFreshAgentRowForMobileTab } from '../../workspaces/process-listing/runtime-hook-agent-row-selection'
 import { OrcaRuntimeWithSavedConversationTitlePublication } from '../../session-tabs/chat/saved-conversation-title-publication'
 import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -156,6 +157,7 @@ export abstract class OrcaRuntimeWithPruneMobileSessionTabGroupLayout extends Or
       pruneGroupLayout: (layout, validGroupIds) =>
         this.pruneMobileSessionTabGroupLayout(layout, validGroupIds),
       collectTabIds: (tabs) => this.collectReturnedSessionTabIds(tabs),
+      getSessionStatus: readAgentSessionStatus,
       hostTerminalTheme: this.hostMobileTerminalTheme
     }
   }

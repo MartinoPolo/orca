@@ -51,6 +51,7 @@ import { useNativeChatFileLinkContext } from './links/actions/use-native-chat-fi
 import { useRecheckNativeChatFileLinksWhenTurnEnds } from './links/actions/use-native-chat-file-link-existence'
 import { useNativeChatLocalCommandAnswer } from './session/options/terminal/use-native-chat-local-command-answer'
 import { useNativeChatImageRuntimeContext } from './media/images/native-chat-image-runtime-context'
+import { NativeChatSessionStatusFooter } from './status-footer/NativeChatSessionStatusFooter'
 
 export function NativeChatResolvedView({
   paneKey,
@@ -281,6 +282,11 @@ export function NativeChatResolvedView({
     onKeyDown: (event) => closeNativeChatSubagentOnEscape(event, paneKey)
   })
 
+  const statusFooter = useMemo(
+    () => <NativeChatSessionStatusFooter paneKey={paneKey} fileLinkContext={fileLinkContext} />,
+    [paneKey, fileLinkContext]
+  )
+
   return (
     <NativeChatSurface surface={surface} working={isWorking}>
       <NativeChatCrewFrame
@@ -358,6 +364,7 @@ export function NativeChatResolvedView({
           onSwitchToTerminal={onSwitchToTerminal}
           launchSeed={{ ...launchDraftSignal, ownsTabWideLaunchDraft, readTerminalDraft }}
           recallSource={{ messages: sessionWithPending.messages, commands: commandMarkers }}
+          statusFooter={statusFooter}
         />
       </div>
     </NativeChatSurface>

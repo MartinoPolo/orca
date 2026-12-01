@@ -52,6 +52,7 @@ import { ALL_RPC_METHODS } from '../runtime/rpc/methods/rpc-method-registry'
 import { startWorkspaceCleanupRunner } from '../workspaces/cleanup/workspace-cleanup-runner-startup'
 import { agentHookServer } from '../agent-hooks/server/agent-hook-server'
 import { installHookStatusSessionTabsRepublish } from '../agent-hooks/runtime/hook-status-session-tabs-republish'
+import { installAgentSessionStatusFiles } from '../agent-hooks/session-status-file/agent-session-status-files'
 import { installRepoMaintenanceIdleGate } from '../workspaces/catalog/repo-maintenance-idle-gate'
 import { recoverPendingSkillTransactions } from '../skills/transaction-state/skill-transaction-startup-recovery'
 import { initCohortClassifier } from '../telemetry/cohort-classifier'
@@ -113,6 +114,7 @@ function startCoreObservers(core: DesktopCore, store: Store, deps: DesktopCoreCo
     agentHookServer,
     () => core.runtime
   )
+  deps.registerCleanup(installAgentSessionStatusFiles(agentHookServer, () => core.runtime))
   core.skillTransactionRecovery = recoverPendingSkillTransactions(
     join(paths.userData, 'skill-installs')
   )
