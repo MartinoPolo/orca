@@ -5,6 +5,7 @@ import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import { runProcessSync } from '@orca/process-host'
 import { scanAstGrep } from '../../static-analysis/structural-scan/ast-grep-scan.mjs'
+import { batchPathArguments } from './path-argument-batches.mjs'
 import { resolvePullRequestDiffBase } from '../../git/pr-diff-base/git-pull-request-diff-base.mjs'
 import { resolveOxlintInvocation } from '../../tool-invocation/oxlint-cli-invocation.mjs'
 import { createExistingTypeAssertionMatcher } from '../../static-analysis/type-assertion-budget/existing-type-assertions.mjs'
@@ -540,6 +541,10 @@ function isSuppressedDiagnostic(diagnostic, root) {
 }
 
 function runOxlintScan(root, scan, files) {
+  return batchPathArguments(files).flatMap((batch) => runOxlintScanBatch(root, scan, batch))
+}
+
+function runOxlintScanBatch(root, scan, files) {
   const { command, prefixArgs } = resolveOxlintInvocation(root)
   const result = spawnSync(command, [...prefixArgs, ...scan.args, '--format', 'json', ...files], {
     cwd: root,
@@ -559,7 +564,10 @@ function runOxlintScan(root, scan, files) {
 
 /** ast-grep matches as Oxlint-shaped diagnostics; `info` flaky-test rules are owned by their ratchet. */
 export function runAstGrepScan(root, files) {
-  return scanAstGrep(root, { minSeverity: 'warning', paths: files }).map((match) => ({
+  const matches = batchPathArguments(files).flatMap((paths) =>
+    scanAstGrep(root, { minSeverity: 'warning', paths })
+  )
+  return matches.map((match) => ({
     filename: match.file,
     code: `ast-grep(${match.ruleId})`,
     message: match.message,
