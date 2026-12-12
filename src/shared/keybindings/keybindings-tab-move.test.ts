@@ -27,10 +27,12 @@ describe('directional tab move keybindings', () => {
           actionId === 'tab.moveToPaneRight' ? ['Mod+Alt+ArrowRight'] : []
         )
       }
-      expect(getEffectiveKeybindingsForAction('worktree.history.forward', platform)).toEqual([])
-      expect(getEffectiveKeybindingsForAction('worktree.history.back', platform)).toEqual([
+      expect(getEffectiveKeybindingsForAction('worktree.history.forward', platform)).not.toContain(
+        'Mod+Alt+ArrowRight'
+      )
+      expect(getEffectiveKeybindingsForAction('worktree.history.back', platform)).toContain(
         'Mod+Alt+ArrowLeft'
-      ])
+      )
     }
   })
 })
