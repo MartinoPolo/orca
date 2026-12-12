@@ -1,11 +1,11 @@
 import type { useAppStore } from '../store/index'
 import {
+  DEFAULT_SESSION_PRIORITY,
   isWorkProjectPriorityRaised,
   resolveEffectiveSessionPriority
 } from '../../../shared/session-effective-priority'
 import { findNotificationWorkspaceRepo } from './notification-workspace-labels'
 import { resolveEntrySessionPriority } from '../store/slices/agent-status/session-attention-transition'
-import { DEFAULT_SESSION_PRIORITY } from '../../../shared/session-effective-priority'
 import type { NotificationSoundCategory } from '../../../shared/notifications/notification-settings-types'
 
 /** Banner priority: the stored session priority shifted by the Work switch when the workspace belongs to a work project. */
