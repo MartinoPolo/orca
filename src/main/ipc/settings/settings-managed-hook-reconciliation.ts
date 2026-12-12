@@ -12,12 +12,18 @@ import {
   reconcileClaudeLaunchProfileHooks
 } from '../../agent-hooks/installation/managed-agent-hook-controls'
 import { recordManagedHookInstallFailure } from '../../agent-hooks/installation/install-telemetry'
+import { hermesLaunchNeedsPlugin } from '../../hermes/hermes-arguments-profile'
 
 type ManagedHookSettings = Pick<
   GlobalSettings,
   'agentStatusHooksEnabled' | 'disabledTuiAgents' | 'claudeLaunchProfiles'
 > &
-  Partial<Pick<GlobalSettings, 'agentCmdOverrides'>>
+  Partial<
+    Pick<
+      GlobalSettings,
+      'agentCmdOverrides' | 'agentDefaultArgs' | 'agentDefaultEnv' | 'agentLaunchChoices'
+    >
+  >
 
 /** Reinstalls managed hooks after a settings update that changes where or whether they belong. */
 export async function reconcileSettingsManagedHooks(
@@ -28,14 +34,16 @@ export async function reconcileSettingsManagedHooks(
 ): Promise<void> {
   const hookSettingChanged =
     ('agentStatusHooksEnabled' in updates &&
-      before.agentStatusHooksEnabled !== settings.agentStatusHooksEnabled) ||
+      (settings.agentStatusHooksEnabled ||
+        before.agentStatusHooksEnabled !== settings.agentStatusHooksEnabled)) ||
     ('disabledTuiAgents' in updates &&
       !haveSameDisabledTuiAgents(before.disabledTuiAgents, settings.disabledTuiAgents))
+  const hermesOnly = !hookSettingChanged && hermesLaunchNeedsPlugin(before, settings)
   const claudeProfilesChanged =
     'claudeLaunchProfiles' in updates &&
     JSON.stringify(normalizeAgentLaunchProfiles(before.claudeLaunchProfiles)) !==
       JSON.stringify(normalizeAgentLaunchProfiles(settings.claudeLaunchProfiles))
-  if (!hookSettingChanged && !claudeProfilesChanged) {
+  if (!hookSettingChanged && !hermesOnly && !claudeProfilesChanged) {
     return
   }
   const options = {
@@ -49,14 +57,16 @@ export async function reconcileSettingsManagedHooks(
   if (claudeProfilesChanged) {
     reconciliations.push(reconcileClaudeLaunchProfileHooks(before, settings, options))
   }
-  if (hookSettingChanged) {
+  if (hookSettingChanged || hermesOnly) {
     reconciliations.push(
       applyAgentStatusHooksEnabled(settings.agentStatusHooksEnabled, settings, {
         ...options,
         // The profile reconciliation above already reinstalls Claude.
-        ...(claudeProfilesChanged
-          ? { agents: AGENT_HOOK_TARGETS.filter((agent) => agent !== 'claude') }
-          : {})
+        ...(hermesOnly
+          ? { agents: ['hermes'] satisfies AgentHookTarget[] }
+          : claudeProfilesChanged
+            ? { agents: AGENT_HOOK_TARGETS.filter((agent) => agent !== 'claude') }
+            : {})
       })
     )
   }

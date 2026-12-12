@@ -3,7 +3,9 @@ import {
   type ParsedAgentStatusPayload
 } from '../../../agent-status/contracts/agent-status-types'
 import { readFirstString } from '../../interactive-tool'
+import { failedMainAgentStatus } from '../../../agent-status/lifecycle/main-agent-status'
 import type { HookListenerState } from '../../listener-state'
+import { previousDoneMainAgent } from '../../main-agent-turn-state'
 import { resolvePrompt, resolveToolState } from '../../prompt-fields'
 import { extractToolFields, isNewTurnEvent } from '../../provider-event-routing'
 import {
@@ -70,6 +72,13 @@ export function normalizeCopilotEvent(
     interactivePrompt: snapshot.interactivePrompt,
     requiresInput: isBlockingNotification ? true : undefined,
     lastAssistantMessage: snapshot.lastAssistantMessage,
-    lastAssistantMessageIsToolOutput: snapshot.lastAssistantMessageIsToolOutput
+    lastAssistantMessageIsToolOutput: snapshot.lastAssistantMessageIsToolOutput,
+    // Why: SessionEnd after a non-recoverable ErrorOccurred must not clear that error's verdict.
+    mainAgent:
+      normalizedEventName === 'ErrorOccurred' && stateName === 'done'
+        ? failedMainAgentStatus()
+        : normalizedEventName === 'SessionEnd'
+          ? previousDoneMainAgent(state, paneKey, 'copilot')
+          : undefined
   })
 }

@@ -17,6 +17,7 @@ export function getDefaultNotificationSettings(): NotificationSettings {
     failedSoundPath: null,
     failedSoundVolume: 100,
     mutedNotificationSourceIds: [],
-    notifyHiddenWorkspaces: false
+    notifyHiddenWorkspaces: false,
+    dockUnreadBadge: false
   }
 }

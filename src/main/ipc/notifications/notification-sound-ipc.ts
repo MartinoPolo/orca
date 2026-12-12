@@ -11,7 +11,7 @@ import {
   getSelectedNotificationSoundPath,
   NOTIFICATION_SOUND_MIME_BY_EXTENSION
 } from './notification-sound-selection'
-import { isNotificationFocusActive } from '../../notifications/notification-focus-state'
+import { isOrcaSilencedByFocus } from '../../notifications/notification-focus-state'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 
 function soundCategory(value: unknown): NotificationSoundCategory | undefined {
@@ -35,7 +35,7 @@ export function registerNotificationSoundHandlers(
       options?: { force?: boolean; category?: NotificationSoundCategory }
     ): Promise<NotificationSoundPathResult> => {
       // Custom audio bypasses OS notification muting; explicit previews bypass this gate.
-      if (options?.force !== true && (await isNotificationFocusActive())) {
+      if (options?.force !== true && (await isOrcaSilencedByFocus())) {
         return { ok: false, reason: 'focus-active' }
       }
       const selectedSound = getSelectedNotificationSoundPath(

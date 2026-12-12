@@ -1,4 +1,6 @@
 import type { GitBlameResult } from '../../../shared/git/blame/git-blame-types'
+import type { DiscardStagedReceipt } from '../../../shared/source-control/listing/source-control-discard-all-sequence'
+import type { GitInspectionApi } from './git-inspection-api'
 import type {
   GitCommitAction,
   GitCommitActionResult
@@ -101,15 +103,7 @@ export const gitApi = {
   ): Promise<ContinueRebaseResult> => ipcRenderer.invoke('git:continueRebase', args),
   rebaseAutoStash: (args: { worktreePath: string; connectionId?: string }): Promise<boolean> =>
     ipcRenderer.invoke('git:rebaseAutoStash', args),
-  diff: (args: {
-    worktreePath: string
-    filePath: string
-    staged: boolean
-    compareAgainstHead?: boolean
-    oldPath?: string
-    connectionId?: string
-    wakeWslDistro?: boolean
-  }) => ipcRenderer.invoke('git:diff', args),
+  diff: (args: Parameters<GitInspectionApi['diff']>[0]) => ipcRenderer.invoke('git:diff', args),
   branchCompare: (args: { worktreePath: string; baseRef: string; connectionId?: string }) =>
     ipcRenderer.invoke('git:branchCompare', args),
   commitCompare: (args: { worktreePath: string; commitId: string; connectionId?: string }) =>
@@ -155,23 +149,10 @@ export const gitApi = {
     baseRef: string
     connectionId?: string
   }): Promise<RebaseFromBaseResult> => ipcRenderer.invoke('git:rebaseFromBase', args),
-  branchDiff: (args: {
-    worktreePath: string
-    compare: { baseRef: string; baseOid: string; headOid: string; mergeBase: string }
-    filePath: string
-    oldPath?: string
-    connectionId?: string
-    wakeWslDistro?: boolean
-  }) => ipcRenderer.invoke('git:branchDiff', args),
-  commitDiff: (args: {
-    worktreePath: string
-    commitOid: string
-    parentOid?: string | null
-    filePath: string
-    oldPath?: string
-    connectionId?: string
-    wakeWslDistro?: boolean
-  }) => ipcRenderer.invoke('git:commitDiff', args),
+  branchDiff: (args: Parameters<GitInspectionApi['branchDiff']>[0]) =>
+    ipcRenderer.invoke('git:branchDiff', args),
+  commitDiff: (args: Parameters<GitInspectionApi['commitDiff']>[0]) =>
+    ipcRenderer.invoke('git:commitDiff', args),
   ...gitCommitAmendApi,
   createBranch: (args: {
     worktreePath: string
@@ -276,7 +257,8 @@ export const gitApi = {
     worktreePath: string
     filePaths: string[]
     connectionId?: string
-  }): Promise<void> => ipcRenderer.invoke('git:bulkDiscard', args),
+    stagedPaths?: string[]
+  }): Promise<void | DiscardStagedReceipt> => ipcRenderer.invoke('git:bulkDiscard', args),
   remoteFileUrl: (args: {
     worktreePath: string
     relativePath: string

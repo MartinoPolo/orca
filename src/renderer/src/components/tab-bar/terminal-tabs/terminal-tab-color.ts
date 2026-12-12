@@ -113,7 +113,8 @@ export function getTerminalTabTintPresentation(input: {
     rootStyle: backgroundTint
       ? { backgroundColor: getTerminalTabTintBackground(backgroundTint) }
       : undefined,
-    showIndicator: input.isActive || identityTint !== null,
+    // The selected pill already reads as selected; the bar carries launch identity only.
+    showIndicator: identityTint !== null,
     indicatorStyle: identityTint
       ? { backgroundColor: getTerminalTabUnderlineColor(identityTint, input.isActive) }
       : undefined

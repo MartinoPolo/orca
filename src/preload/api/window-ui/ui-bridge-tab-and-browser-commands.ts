@@ -41,11 +41,21 @@ export const uiTabAndBrowserCommandsApi = {
     ipcRenderer.send('browser:tabSetProfileReply', reply)
   },
   onRequestTabClose: (
-    callback: (data: { requestId: string; tabId: string | null; worktreeId?: string }) => void
+    callback: (data: {
+      requestId: string
+      tabId: string | null
+      worktreeId?: string
+      allowClientHosted?: boolean
+    }) => void
   ): (() => void) => {
     const listener = (
       _event: Electron.IpcRendererEvent,
-      data: { requestId: string; tabId: string | null; worktreeId?: string }
+      data: {
+        requestId: string
+        tabId: string | null
+        worktreeId?: string
+        allowClientHosted?: boolean
+      }
     ) => callback(data)
     ipcRenderer.on('browser:requestTabClose', listener)
     return () => ipcRenderer.removeListener('browser:requestTabClose', listener)
@@ -138,12 +148,6 @@ export const uiTabAndBrowserCommandsApi = {
     }
     ipcRenderer.on('ui:closeActiveTab', listener)
     return () => ipcRenderer.removeListener('ui:closeActiveTab', listener)
-  },
-  onCloseFloatingItem: (callback: (payload: { sourceId: string }) => void): (() => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, payload: { sourceId: string }) =>
-      callback(payload)
-    ipcRenderer.on('ui:closeFloatingItem', listener)
-    return () => ipcRenderer.removeListener('ui:closeFloatingItem', listener)
   },
   onMoveTabFromBrowserGuest: (callback: (payload: TabMovePayload) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: unknown): void => {

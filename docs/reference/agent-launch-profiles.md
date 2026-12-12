@@ -64,8 +64,7 @@ disposable-session test.
 
 An unpacked build is preferable to installer validation on a working desktop. An
 alternate installer directory does not isolate Windows registration or shortcuts.
-Read the Windows daemon-host relocation in `src/main/daemon/daemon-host-relocation.ts`
-before packaging or cutover. Closing the running app or replacing its installation requires
+Read the Windows daemon-host relocation in `src/main/daemon/executable-host/windows/daemon-host-relocation.ts` before packaging or cutover. Closing the running app or replacing its installation requires
 explicit approval and a stopped-state backup.
 
 Forking the repository does not redirect updates: `updater-setup.ts` and

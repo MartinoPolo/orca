@@ -4,6 +4,7 @@ import { setMainUiLanguage } from '../../i18n/main-i18n'
 import { rebuildAppMenu } from '../../menu/register-app-menu'
 import { rebuildSystemTrayMenu } from '../../tray/system-tray'
 import { track } from '../../telemetry/client'
+import { trackAutomaticAccountSwitchingSettingUpdate } from '../../telemetry/automatic-account-switch-limit-telemetry'
 import {
   SETTINGS_CHANGED_WHITELIST,
   type SettingsChangedKey
@@ -44,6 +45,7 @@ export async function applySettingsUpdateSideEffects(args: {
       enabled: result.experimentalAgentDashboardPopout === true
     })
   }
+  trackAutomaticAccountSwitchingSettingUpdate(before, result, sanitizedArgs)
   const proxySettingsChanged =
     ('httpProxyUrl' in sanitizedArgs && before.httpProxyUrl !== result.httpProxyUrl) ||
     ('httpProxyBypassRules' in sanitizedArgs &&

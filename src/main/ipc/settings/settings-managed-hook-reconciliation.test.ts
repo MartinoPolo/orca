@@ -32,7 +32,9 @@ describe('settings managed hook reconciliation', () => {
   it('reconciles Claude profile hooks when a profile root is added', async () => {
     const before = DEFAULT_HOOK_SETTINGS
     const updated = { ...before, claudeLaunchProfiles: [profile] }
-    await reconcileSettingsManagedHooks({ getSettings: () => updated }, before, updated, updated)
+    await reconcileSettingsManagedHooks({ getSettings: () => updated }, before, updated, {
+      claudeLaunchProfiles: updated.claudeLaunchProfiles
+    })
     expect(mocks.reconcileProfiles).toHaveBeenCalledWith(before, updated, expect.any(Object))
     expect(mocks.apply).not.toHaveBeenCalled()
   })
@@ -52,7 +54,9 @@ describe('settings managed hook reconciliation', () => {
   it('does not reconcile unchanged normalized Claude profiles', async () => {
     const before = { ...DEFAULT_HOOK_SETTINGS, claudeLaunchProfiles: [profile] }
     const updated = { ...before, claudeLaunchProfiles: [{ ...profile, name: ' Work ' }] }
-    await reconcileSettingsManagedHooks({ getSettings: () => updated }, before, updated, updated)
+    await reconcileSettingsManagedHooks({ getSettings: () => updated }, before, updated, {
+      claudeLaunchProfiles: updated.claudeLaunchProfiles
+    })
     expect(mocks.reconcileProfiles).not.toHaveBeenCalled()
     expect(mocks.apply).not.toHaveBeenCalled()
   })

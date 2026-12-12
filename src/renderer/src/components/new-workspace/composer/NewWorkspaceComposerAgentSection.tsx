@@ -1,5 +1,9 @@
 import { AgentLaunchPickerProfileItems } from '@/components/agent/agent-launch-picker-profile-items'
 import React from 'react'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
+import { TUI_AGENT_AUTO_PICK_ORDER } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { listedAgentIds } from '../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
+import { agentPickerEntriesFromRows } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { ChevronDown, Settings2 } from 'lucide-react'
 import type AgentCombobox from '@/components/agent/AgentCombobox'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
@@ -17,15 +21,15 @@ type NewWorkspaceComposerAgentSectionProps = Pick<
   | 'agentSetupDisabled'
   | 'agentProfiles'
   | 'onQuickAgentChange'
-  | 'agentRows'
+  | 'detectedAgentIds'
+  | 'disabledTuiAgents'
   | 'onOpenAgentSettings'
   | 'createDisabled'
   | 'onCreate'
   | 'advancedOpen'
   | 'onToggleAdvanced'
 > & {
-  advancedLocked?: boolean
-  visibleQuickAgents: React.ComponentProps<typeof AgentCombobox>['agents']
+  setupFailed?: boolean
   defaultTuiAgent: React.ComponentProps<typeof AgentCombobox>['defaultAgent']
   handleSetDefaultAgent: (
     next: Parameters<NonNullable<React.ComponentProps<typeof AgentCombobox>['onSetDefault']>>[0]
@@ -35,6 +39,8 @@ type NewWorkspaceComposerAgentSectionProps = Pick<
 export function NewWorkspaceComposerAgentSection({
   quickAgent,
   agentSurfaceRows,
+  detectedAgentIds,
+  disabledTuiAgents,
   agentPickerDraft,
   agentSetupDisabled,
   agentProfiles,
@@ -43,12 +49,26 @@ export function NewWorkspaceComposerAgentSection({
   createDisabled,
   onCreate,
   advancedOpen,
-  advancedLocked = false,
+  setupFailed = false,
   onToggleAdvanced,
   defaultTuiAgent,
   handleSetDefaultAgent
 }: NewWorkspaceComposerAgentSectionProps): React.JSX.Element {
   const t = useTranslate()
+  const pending = agentSurfaceRows?.model.state === 'loading'
+  const getPendingEntries = React.useCallback(() => {
+    const agents = listedAgentIds({
+      detected: detectedAgentIds ?? TUI_AGENT_AUTO_PICK_ORDER,
+      disabled: disabledTuiAgents
+    })
+    return agentPickerEntriesFromRows(
+      agents.map((agent) => ({ kind: 'terminal', agent })),
+      agents,
+      () => ({ terminal: {}, structured: {} }),
+      getAgentLabel,
+      defaultTuiAgent
+    )
+  }, [detectedAgentIds, disabledTuiAgents, defaultTuiAgent])
   return (
     <>
       <div className="min-w-0 space-y-1" data-contextual-tour-target="workspace-creation-agent">
@@ -83,6 +103,7 @@ export function NewWorkspaceComposerAgentSection({
           agent={quickAgent}
           value={agentPickerDraft}
           cli={agentSurfaceRows?.selection.cli === true}
+          getPendingEntries={pending ? getPendingEntries : undefined}
           setupDisabled={agentSetupDisabled}
           onTriggerEnter={createDisabled ? undefined : onCreate}
           emptyLabel={t('auto.components.agent.AgentCombobox.986f946354', 'Blank Terminal')}
@@ -96,21 +117,29 @@ export function NewWorkspaceComposerAgentSection({
         </AgentLaunchPicker>
       </div>
 
-      <div className="!mb-2">
+      <div className="!mb-2 flex items-center gap-2">
         <Button
           type="button"
           variant="disclosure"
           size="sm"
           onClick={onToggleAdvanced}
-          disabled={advancedLocked}
           aria-expanded={advancedOpen}
           className="-ml-2"
         >
           {t('auto.components.NewWorkspaceComposerCard.f0470c7383', 'Advanced')}
           <ChevronDown
-            className={cn('size-4 transition-transform', advancedOpen && 'rotate-180')}
+            className={cn(
+              'size-4 transition-transform motion-reduce:transition-none',
+              advancedOpen && 'rotate-180'
+            )}
           />
         </Button>
+        {import.meta.env.DEV && !advancedOpen && setupFailed ? (
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-destructive">
+            <span className="size-1.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
+            {t('auto.components.NewWorkspaceComposerCard.setupFailedShort', 'Failed')}
+          </span>
+        ) : null}
       </div>
     </>
   )

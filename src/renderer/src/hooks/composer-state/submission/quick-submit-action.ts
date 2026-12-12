@@ -1,3 +1,8 @@
+import {
+  getRepoWorkspaceCreationTargetHint,
+  type WorkspaceCreationTargetHint
+} from '@/lib/workspace/creation/project-host-workspace-target'
+import { canPinProjectHostSetup } from '@/lib/workspace/creation/project-host-workspace-target-legacy'
 import { useCallback } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -12,13 +17,11 @@ import {
 } from '@/lib/workspace/creation/workspace-create-error-format'
 import { toast } from 'sonner'
 import { scheduleComposerCreateHandoff } from '@/lib/workspace/creation/composer-create-handoff'
-import { resolveQuickSubmitProfileOptions } from './quick-submit-profile-options'
 import {
-  resolveComposerAgentProfileHostScope,
-  useComposerProfileScopeState,
-  type ComposerProfileScopeState
-} from '../composer-agent-profile-scope'
-import { assertPendingCreationAccountMatches } from './pending-account-startup'
+  useQuickSubmitAccountGuard,
+  type QuickSubmitAccountInput
+} from './quick-submit-account-guard'
+import { getComposerMemberBaseBranches } from '@/components/new-workspace/branch-selection/composer-member-base-branches-draft'
 
 import type { ComposerModel } from '../composer-model'
 
@@ -51,20 +54,8 @@ type QuickSubmitActionInput = Pick<
   | 'submitFolderTarget'
   | 'taskSourceContext'
   | 'telemetrySource'
-  | 'selectedRepoIsRemote'
-  | 'selectedRepoStartupShell'
-  | 'settings'
 > &
-  ComposerProfileScopeState
-
-function reportCreateError(
-  error: unknown,
-  setCreateError: QuickSubmitActionInput['setCreateError']
-): void {
-  const formattedError = formatWorkspaceCreateError(error)
-  setCreateError(formattedError)
-  toast.error(getWorkspaceCreateErrorToastMessage(formattedError))
-}
+  QuickSubmitAccountInput
 
 export function useQuickSubmitAction(input: QuickSubmitActionInput) {
   const {
@@ -94,33 +85,17 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
     sparseError,
     submitFolderTarget,
     taskSourceContext,
-    telemetrySource,
-    selectedRepoIsRemote,
-    selectedRepoStartupShell,
-    settings
+    telemetrySource
   } = input
-  const profileScopeState = useComposerProfileScopeState(input)
+  const accountGuard = useQuickSubmitAccountGuard(input)
 
   const submitQuick = useCallback(
-    async (
-      requestedAgent: TuiAgent | null,
-      requestedOptions?: QuickSubmitOptions
-    ): Promise<void> => {
-      const profileScope = resolveComposerAgentProfileHostScope(
-        profileScopeState,
-        useAppStore.getState()
-      )
-      let options: QuickSubmitOptions | undefined
-      try {
-        options = resolveQuickSubmitProfileOptions(
-          requestedOptions,
-          useAppStore.getState().settings,
-          profileScope
-        )
-      } catch (error) {
-        reportCreateError(error, setCreateError)
+    async (requestedAgent: TuiAgent | null, requested?: QuickSubmitOptions): Promise<void> => {
+      const account = accountGuard.resolve(requested)
+      if (!account) {
         return
       }
+      const options = account.options
       if (isProjectGroupTarget) {
         await submitFolderTarget(requestedAgent, options)
         return
@@ -174,21 +149,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
       )
 
       if (pendingCreationId) {
-        try {
-          assertPendingCreationAccountMatches({
-            requestedAgent,
-            agentProfile: options?.agentProfile,
-            pendingRequest: liveStore.pendingWorktreeCreations[pendingCreationId]?.request,
-            scope: profileScope,
-            launch: {
-              settings,
-              launchHost: profileScopeState.selectedRepoAgentLaunchFact,
-              shell: selectedRepoStartupShell,
-              isRemote: selectedRepoIsRemote
-            }
-          })
-        } catch (error) {
-          reportCreateError(error, setCreateError)
+        if (!account.pendingMatches(requestedAgent, pendingCreationId)) {
           return
         }
         liveStore.updatePendingWorktreeCreation(pendingCreationId, { loaderVisible: true })
@@ -206,6 +167,18 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
       }
 
       setCreateError(null)
+
+      // Snapshot per-member base-branch overrides synchronously before scheduling the 1.5s handoff,
+      // which can close & unmount the composer while resolvePendingSmartGitHubSubmit() is still in flight.
+      const activeProjectId =
+        workspaceRunContext?.projectId ??
+        (selectedWorkspaceTarget.status === 'ready'
+          ? selectedWorkspaceTarget.target.projectId
+          : null) ??
+        useAppStore.getState().projectHostSetups.find((entry) => entry.repoId === repoId)
+          ?.projectId ??
+        null
+      const snapshottedMemberBaseBranches = getComposerMemberBaseBranches(activeProjectId)
 
       setCreating(true)
       const handoff = scheduleComposerCreateHandoff({
@@ -226,14 +199,38 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
         // Why: closing (even under "Create more") keeps a later dismiss from cancelling this submit.
         onHandOff: () => onCreated?.(),
         isCancelled: isSubmissionCancelled,
-        reopenComposer: () =>
+        reopenComposer: () => {
+          const liveSetups = useAppStore.getState().projectHostSetups
+          let reopenTarget: WorkspaceCreationTargetHint | undefined
+          if (workspaceRunContext) {
+            if (
+              canPinProjectHostSetup(
+                liveSetups,
+                workspaceRunContext.projectHostSetupId,
+                workspaceRunContext.hostId
+              )
+            ) {
+              reopenTarget = {
+                projectId: workspaceRunContext.projectId,
+                hostId: workspaceRunContext.hostId,
+                projectHostSetupId: workspaceRunContext.projectHostSetupId
+              }
+            }
+          } else {
+            const hint = getRepoWorkspaceCreationTargetHint(selectedRepo, liveSetups)
+            if (liveSetups.length === 0 || hint.projectHostSetupId) {
+              reopenTarget = hint
+            }
+          }
           useAppStore.getState().openModal('new-workspace-composer', {
             prefilledName: name,
             initialRepoId: repoId,
+            ...(reopenTarget ? { initialWorkspaceTarget: reopenTarget } : {}),
             linkedWorkItem,
             taskSourceContext,
             telemetrySource
           })
+        }
       })
       try {
         const smartGitHubSettlement = await settleComposerSubmit(
@@ -250,7 +247,8 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
           workspaceRunContext,
           repoId,
           options,
-          handoff
+          handoff,
+          snapshottedMemberBaseBranches
         )
       } catch (error) {
         if (isSubmissionCancelled()) {
@@ -295,10 +293,7 @@ export function useQuickSubmitAction(input: QuickSubmitActionInput) {
       submitFolderTarget,
       taskSourceContext,
       telemetrySource,
-      profileScopeState,
-      selectedRepoIsRemote,
-      selectedRepoStartupShell,
-      settings
+      accountGuard
     ]
   )
 

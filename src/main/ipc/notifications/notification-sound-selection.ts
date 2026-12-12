@@ -32,14 +32,6 @@ const BUILT_IN_NOTIFICATION_SOUNDS: ReadonlyMap<string, string> = new Map([
   ['clack', clackSoundPath],
   ['beep', beepSoundPath]
 ])
-type NotificationSoundId = NotificationSettings['customSoundId']
-
-export function getEffectiveNotificationSoundId(
-  settings: NotificationSettings
-): NotificationSoundId {
-  return settings.customSoundId ?? (settings.customSoundPath ? 'custom' : 'system')
-}
-
 export function getSelectedNotificationSoundPath(
   settings: NotificationSettings,
   category?: NotificationSoundCategory

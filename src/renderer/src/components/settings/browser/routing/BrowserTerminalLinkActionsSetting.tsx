@@ -31,11 +31,11 @@ export function BrowserTerminalLinkActionsSetting({
   const t = useTranslate()
   const title = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.titleV2',
-    'Terminal link clicks'
+    'File and URL link clicks'
   )
   const description = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.descriptionV3',
-    'Control clicks on detected URLs and file paths in terminal panes and chat transcripts.'
+    'Control clicks on detected file paths and URLs printed in terminal panes and chat transcripts.'
   )
   const behavior = terminalLinkClickBehaviorFor(settings)
   const plainClickLabel = t(
@@ -43,12 +43,12 @@ export function BrowserTerminalLinkActionsSetting({
     'Plain click'
   )
   const plainClickDescription = t(
-    'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickDescription',
-    'Choose whether a left-click shows actions, opens the URL, or leaves it to the terminal. Cmd/Ctrl-click always opens directly.'
+    'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickDescriptionV2',
+    'Choose whether a left-click shows actions, opens the link, or uses default behavior. Cmd/Ctrl-click always opens directly.'
   )
   const plainClickAriaLabel = t(
-    'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickAriaLabel',
-    'Plain click URL behavior'
+    'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickAriaLabelV2',
+    'Plain click link behavior'
   )
   const middleClickLabel = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.middleClickLabel',
@@ -63,16 +63,16 @@ export function BrowserTerminalLinkActionsSetting({
     'Middle click'
   )
   const actionsLabel = t(
-    'auto.components.settings.BrowserTerminalLinkActionsSetting.actionsLabel',
-    'Actions'
+    'auto.components.settings.BrowserTerminalLinkActionsSetting.actionsLabelV2',
+    'Show actions'
   )
-  const openUrlLabel = t(
-    'auto.components.settings.BrowserTerminalLinkActionsSetting.openUrlLabel',
-    'Open URL'
+  const openLinkLabel = t(
+    'auto.components.settings.BrowserTerminalLinkActionsSetting.openLinkLabel',
+    'Open link'
   )
-  const leaveToTerminalLabel = t(
-    'auto.components.settings.BrowserTerminalLinkActionsSetting.leaveToTerminalLabel',
-    'Leave to terminal'
+  const defaultBehaviorLabel = t(
+    'auto.components.settings.BrowserTerminalLinkActionsSetting.defaultBehaviorLabel',
+    'Use default behavior'
   )
 
   return (
@@ -95,8 +95,8 @@ export function BrowserTerminalLinkActionsSetting({
               size="sm"
               options={[
                 { value: 'actions', label: actionsLabel },
-                { value: 'open', label: openUrlLabel },
-                { value: 'none', label: leaveToTerminalLabel }
+                { value: 'open', label: openLinkLabel },
+                { value: 'none', label: defaultBehaviorLabel }
               ]}
             />
           }
@@ -112,8 +112,8 @@ export function BrowserTerminalLinkActionsSetting({
               size="sm"
               options={[
                 { value: 'actions', label: actionsLabel },
-                { value: 'open', label: openUrlLabel },
-                { value: 'none', label: leaveToTerminalLabel }
+                { value: 'open', label: openLinkLabel },
+                { value: 'none', label: defaultBehaviorLabel }
               ]}
             />
           }

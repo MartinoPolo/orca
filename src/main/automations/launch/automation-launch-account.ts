@@ -58,6 +58,32 @@ export function resolveAutomationLaunchAccount(
   return { agent, profile, profiles }
 }
 
+/** Only the desktop app launches its user's local profiles, and it never runs remote_host_service schedules. */
+export function bindAutomationLaunchAccounts<Run extends Pick<AutomationRun, 'terminalPaneKey'>>(
+  runtime: Pick<OrcaRuntimeService, 'getTerminalLaunchEnvironmentForPaneKey'>,
+  store: {
+    getSettings(): AutomationLaunchProfileSettings
+    listAutomationRuns(automationId: string): readonly Run[]
+  },
+  host: { allowRemoteHostScheduling: boolean }
+) {
+  const settings = () => (host.allowRemoteHostScheduling ? null : store.getSettings())
+  return {
+    /** A chat cannot run a profile's command, so a pinned chat run fails here. */
+    chatRuns: (automation: Pick<Automation, 'id' | 'agentId' | 'agentProfileId' | 'surface'>) => {
+      resolveAutomationLaunchAccount(automation, settings())
+      return store.listAutomationRuns(automation.id)
+    },
+    terminalRuns: (automation: Pick<Automation, 'id' | 'agentId' | 'agentProfileId' | 'surface'>) =>
+      resolveAutomationTerminalLaunchAccount(
+        runtime,
+        automation,
+        store.listAutomationRuns(automation.id),
+        settings()
+      )
+  }
+}
+
 /** The profile a terminal run launches with, and the earlier runs whose panes it may reuse. */
 export function resolveAutomationTerminalLaunchAccount<
   Run extends Pick<AutomationRun, 'terminalPaneKey'>

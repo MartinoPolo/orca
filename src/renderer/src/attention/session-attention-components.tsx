@@ -13,6 +13,15 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
+import {
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger
+} from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -193,7 +202,31 @@ function readSavedColor(value: string): SessionSavedColor | null {
   return SESSION_SAVED_COLORS.find((color) => color === value) ?? null
 }
 
+const MENU_PRIMITIVES = {
+  context: {
+    Item: ContextMenuItem,
+    RadioGroup: ContextMenuRadioGroup,
+    RadioItem: ContextMenuRadioItem,
+    Separator: ContextMenuSeparator,
+    Sub: ContextMenuSub,
+    SubContent: ContextMenuSubContent,
+    SubTrigger: ContextMenuSubTrigger
+  },
+  dropdown: {
+    Item: DropdownMenuItem,
+    RadioGroup: DropdownMenuRadioGroup,
+    RadioItem: DropdownMenuRadioItem,
+    Separator: DropdownMenuSeparator,
+    Sub: DropdownMenuSub,
+    SubContent: DropdownMenuSubContent,
+    SubTrigger: DropdownMenuSubTrigger
+  }
+} as const
+
+export type SessionAttentionMenuKind = keyof typeof MENU_PRIMITIVES
+
 type SessionAttentionMenuItemsProps = {
+  menuKind?: SessionAttentionMenuKind
   sessionIdentity: string | null
   priority: SessionPriority
   savedColor?: SessionSavedColor
@@ -203,6 +236,7 @@ type SessionAttentionMenuItemsProps = {
 
 /** Priority and saved-marker submenus, shared by every session row context menu. */
 export function SessionAttentionMenuItems({
+  menuKind = 'context',
   sessionIdentity,
   priority,
   savedColor,
@@ -210,14 +244,13 @@ export function SessionAttentionMenuItems({
   onSavedColorChange
 }: SessionAttentionMenuItemsProps): React.JSX.Element {
   const t = useTranslate()
+  const Menu = MENU_PRIMITIVES[menuKind]
   return sessionIdentity ? (
     <>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger>
-          {t('sessionAttention.contextMenu.priority', 'Priority')}
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent>
-          <ContextMenuRadioGroup
+      <Menu.Sub>
+        <Menu.SubTrigger>{t('sessionAttention.contextMenu.priority', 'Priority')}</Menu.SubTrigger>
+        <Menu.SubContent>
+          <Menu.RadioGroup
             value={String(priority)}
             onValueChange={(value) => {
               const next = readPriority(value)
@@ -227,22 +260,22 @@ export function SessionAttentionMenuItems({
             }}
           >
             {PRIORITY_MENU_ORDER.map((value) => (
-              <ContextMenuRadioItem key={value} value={String(value)}>
+              <Menu.RadioItem key={value} value={String(value)}>
                 <SessionPriorityBadge priority={value} />
                 {value === DEFAULT_SESSION_PRIORITY
                   ? t('sessionAttention.priority.default', 'Default')
                   : null}
-              </ContextMenuRadioItem>
+              </Menu.RadioItem>
             ))}
-          </ContextMenuRadioGroup>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
-      <ContextMenuSub>
-        <ContextMenuSubTrigger>
+          </Menu.RadioGroup>
+        </Menu.SubContent>
+      </Menu.Sub>
+      <Menu.Sub>
+        <Menu.SubTrigger>
           {t('sessionAttention.contextMenu.savedMarker', 'Saved marker')}
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent>
-          <ContextMenuRadioGroup
+        </Menu.SubTrigger>
+        <Menu.SubContent>
+          <Menu.RadioGroup
             value={savedColor ?? ''}
             onValueChange={(value) => {
               const next = readSavedColor(value)
@@ -252,31 +285,31 @@ export function SessionAttentionMenuItems({
             }}
           >
             {SESSION_SAVED_COLORS.map((color) => (
-              <ContextMenuRadioItem key={color} value={color}>
+              <Menu.RadioItem key={color} value={color}>
                 <SessionSavedMarker color={color} />
                 {savedColorLabel(color)}
-              </ContextMenuRadioItem>
+              </Menu.RadioItem>
             ))}
-          </ContextMenuRadioGroup>
+          </Menu.RadioGroup>
           {savedColor ? (
             <>
-              <ContextMenuSeparator />
-              <ContextMenuItem onSelect={() => onSavedColorChange(sessionIdentity, null)}>
+              <Menu.Separator />
+              <Menu.Item onSelect={() => onSavedColorChange(sessionIdentity, null)}>
                 <BookmarkX />
                 {t('sessionAttention.contextMenu.removeSavedMarker', 'Remove saved marker')}
-              </ContextMenuItem>
+              </Menu.Item>
             </>
           ) : null}
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+        </Menu.SubContent>
+      </Menu.Sub>
     </>
   ) : (
-    <ContextMenuItem disabled>
+    <Menu.Item disabled>
       {t(
         'sessionAttention.contextMenu.preferencesUnavailable',
         'Session preferences unavailable until the provider reports a stable session identity'
       )}
-    </ContextMenuItem>
+    </Menu.Item>
   )
 }
 
