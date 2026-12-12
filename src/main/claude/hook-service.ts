@@ -6,10 +6,8 @@ import {
 } from '../claude-accounts/profiles/claude-profile-homes'
 import type { AgentHookSource } from '../../shared/agent-hook-listener/transport/agent-hook-relay'
 import type { SFTPWrapper } from 'ssh2'
-import type {
-  AgentHookInstallState,
-  AgentHookInstallStatus
-} from '../../shared/agent-hook-listener/configuration/agent-hook-types'
+// oxfmt-ignore
+import type { AgentHookInstallState, AgentHookInstallStatus } from '../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { readHooksJson } from '../agent-hooks/installation/configuration/hooks-json-read'
 import { writeHooksJson } from '../agent-hooks/installation/configuration/hooks-json-write'
 import { writeManagedScript } from '../agent-hooks/installation/scripts/managed-hook-script-write'
@@ -36,7 +34,7 @@ import {
 import { getManagedStatusLineScript } from './hooks/statusline-script'
 // oxfmt-ignore
 import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-install'
-import { readProfileHooks, refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
+import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
 import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
 import {
   applyManagedHooks,
@@ -299,8 +297,11 @@ export class ClaudeHookService {
     if (configDir === undefined) {
       removeClaudeHookPlugin(this.options.agent)
     }
-    const { refused, configPath, config } = readProfileHooks(this.options, configDir)
+    const refused = refuseProfileAtDefaultHome(this.options, configDir)
+    const configPath = getConfigPath(this.options.settings, configDir)
+    const config = refused ? null : readHooksJson(configPath)
     if (!config) {
+      // A profile resolving to the default home is refused before its hooks are read.
       return refused ?? this.unparsableSettings(configPath)
     }
     const { config: hooksRemoved, changed: hooksChanged } = removeManagedHooks(

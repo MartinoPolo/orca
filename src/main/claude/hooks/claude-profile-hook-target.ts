@@ -3,7 +3,6 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import type { AgentHookInstallStatus } from '../../../shared/agent-hook-listener/configuration/agent-hook-types'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
-import { readHooksJson } from '../../agent-hooks/installation/configuration/hooks-json-read'
 import { getConfigPath, type ClaudeCompatibleHookSettings } from './hook-settings'
 
 function sameFile(left: string, right: string): boolean {
@@ -47,18 +46,4 @@ export function refuseProfileAtDefaultHome(
     managedHooksPresent: false,
     detail: 'Profile settings resolve to the default home'
   }
-}
-
-/** A profile resolving to the default home is refused before its hooks are read. */
-export function readProfileHooks(
-  service: Parameters<typeof refuseProfileAtDefaultHome>[0],
-  configDir: string | undefined
-): {
-  refused: AgentHookInstallStatus | null
-  configPath: string
-  config: ReturnType<typeof readHooksJson>
-} {
-  const refused = refuseProfileAtDefaultHome(service, configDir)
-  const configPath = getConfigPath(service.settings, configDir)
-  return { refused, configPath, config: refused ? null : readHooksJson(configPath) }
 }
