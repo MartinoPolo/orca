@@ -21,7 +21,7 @@ import {
 } from '../../agent-status/presentation/agents-view-thread-filters'
 import { isReleaseChannel } from '../../updater/release-channel'
 import type { ReleaseChannel } from '../../updater/release-channel'
-import { SessionAttentionUiUpdateFields } from './session-attention-metadata-params'
+import { sessionAttentionUiUpdateFields } from './session-attention-metadata-params'
 import { ClientUiWorkspaceFilterFields } from './client-ui-workspace-filter-fields-params'
 import { TaskResumeState } from './task-resume-state-params'
 import { WorkspaceCleanup } from '../workspace-cleanup/workspace-cleanup-ui-params'
@@ -164,7 +164,7 @@ export const UiUpdateFields = lazyZodSchema(() =>
       agentsShowChildAgents: z.boolean().optional(),
       agentsCompactMode: z.boolean().optional(),
       agentsShowSearch: z.boolean().optional(),
-      ...SessionAttentionUiUpdateFields,
+      ...sessionAttentionUiUpdateFields(),
       agentsGroupBy: z.enum(ACTIVITY_GROUP_BY_VALUES).optional(),
       activityInboxStatusFilter: z.enum(ACTIVITY_INBOX_STATUS_FILTER_VALUES).optional(),
       workspaceHostOrder: z.array(z.string()).optional(),
