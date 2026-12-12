@@ -10,6 +10,11 @@ import { agentHookServer } from '../../agent-hooks/server/agent-hook-server'
 import { getMigrationUnsupportedPtySnapshot } from '../../agent-hooks/observations/migration-unsupported-pty-state'
 import { readAgentSessionStatusSnapshot } from '../../agent-hooks/session-status-file/agent-session-status-files'
 import type { AgentSessionStatusChange } from '../../../shared/agent-status-file/agent-status-file'
+import {
+  ownerWindowHearsMigrationNotice,
+  ownerWindowShowsAgentPane,
+  type OwnerWindowAgentStatusRuntime
+} from '../../agent-hooks/window/owner-window-agent-status'
 import { registerAgentPaneAuthorityIpcHandlers } from './agent-pane-authority-ipc'
 import { registerAgentStatusRowTeardownIpcHandlers } from './agent-status-row-teardown-ipc'
 import { createAgentPaneAuthorityOwnership } from './agent-pane-authority-ownership'
@@ -25,7 +30,8 @@ type AgentHookHandlerDependencies = {
 // Startup auto-installs hooks; renderer removal would misleadingly revert on the next launch.
 export function registerAgentHookHandlers(
   runtime?: AgentStatusRuntimeEnrichment &
-    Partial<Pick<OrcaRuntimeService, 'terminalWorkerRestartOffers'>>,
+    Partial<Pick<OrcaRuntimeService, 'terminalWorkerRestartOffers'>> &
+    Partial<OwnerWindowAgentStatusRuntime>,
   dependencies: AgentHookHandlerDependencies = {}
 ): void {
   // Allow safe re-registration independently of the outer module guard.
@@ -48,9 +54,12 @@ export function registerAgentHookHandlers(
     // Pull after workspace hydration to replay enriched statuses without losing startup rows.
     return (
       agentHookServer
-        .getStatusSnapshot()
+        .getStatusSnapshot({ excludeEndedProviderSessions: true })
         // Same rule as the live push: the renderer's feed bridge owns structured rows for now.
-        .filter((entry) => entry.structuredHost === undefined)
+        // The snapshot the owner's window pulls on load follows the rule its live pushes do.
+        .filter(
+          (entry) => entry.structuredHost === undefined && ownerWindowShowsAgentPane(runtime, entry)
+        )
         .map((entry) => enrichAgentStatusIpcPayload(entry, runtime))
     )
   })
@@ -79,6 +88,9 @@ export function registerAgentHookHandlers(
   )
   ipcMain.handle(
     'agentStatus:getMigrationUnsupportedSnapshot',
-    (): MigrationUnsupportedPtyEntry[] => getMigrationUnsupportedPtySnapshot()
+    (): MigrationUnsupportedPtyEntry[] =>
+      getMigrationUnsupportedPtySnapshot().filter((entry) =>
+        ownerWindowHearsMigrationNotice(runtime, entry)
+      )
   )
 }

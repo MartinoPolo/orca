@@ -11,14 +11,18 @@ import {
 } from '../../../../shared/git/commands/git-commit-command'
 import { captureGitAmendPushLease } from '../../../../shared/git/remotes/git-push-lease'
 import type { GitPushTarget } from '../../../../shared/worktree/types'
-import { detectConflictOperation } from './git-conflict-operation'
+import { detectConflictOperation, readOperationInProgress } from './git-conflict-operation'
 import { invalidateGitReadCaches } from '../git-read-cache-invalidation'
 
-export function commitChanges(
+export async function commitChanges(
   worktreePath: string,
   message: string,
   options: GitRuntimeOptions = {}
 ): Promise<GitCommitResult> {
+  // A commit concludes a paused merge, cherry-pick or revert, but under git am it moves HEAD mid-run.
+  if ((await readOperationInProgress(worktreePath, options)) === 'git am') {
+    return { success: false, error: 'Finish or abort the git am in progress before committing.' }
+  }
   return runCommit(worktreePath, buildGitCommitArgs(message), 'Commit failed', options)
 }
 
@@ -45,6 +49,9 @@ export async function amendCommit(
   options: GitRuntimeOptions = {},
   pushTarget?: GitPushTarget
 ): Promise<GitCommitResult> {
+  if ((await readOperationInProgress(worktreePath, options)) === 'git am') {
+    return { success: false, error: 'Finish or abort the git am in progress before amending.' }
+  }
   const pushLease = await captureGitAmendPushLease(
     (args) => gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options)),
     pushTarget

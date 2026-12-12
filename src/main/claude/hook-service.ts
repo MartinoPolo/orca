@@ -36,7 +36,7 @@ import {
 import { getManagedStatusLineScript } from './hooks/statusline-script'
 // oxfmt-ignore
 import { installClaudeManagedStatusLine, retireClaudeManagedStatusLine } from './hooks/statusline-install'
-import { refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
+import { readProfileHooks, refuseProfileAtDefaultHome } from './hooks/claude-profile-hook-target'
 import { publishClaudeHookPlugin, removeClaudeHookPlugin } from './hooks/claude-hook-plugin'
 import {
   applyManagedHooks,
@@ -55,7 +55,11 @@ import {
   type ClaudeCompatibleHookSettings
 } from './hooks/hook-settings'
 import { claudeAcceptsExecFormHooks } from './cli-capabilities/claude-hook-event-versions'
-import { getManagedEventHook, getPosixManagedEventHook } from './hooks/claude-managed-event-hook'
+import {
+  getInstalledManagedEventHookForms,
+  getManagedEventHook,
+  getPosixManagedEventHook
+} from './hooks/claude-managed-event-hook'
 import {
   getClaudeManagedHookPlan,
   OPENCLAUDE_MANAGED_HOOK_PLAN,
@@ -138,10 +142,7 @@ export class ClaudeHookService {
     const exePath = this.usesWindowsEntry ? getWindowsClaudeHookExecutablePath(scriptPath) : null
     const events = this.managedHookPlan(options).install.map((event) => event.eventName)
     const { missing, matchedForms } = findManagedEventHookForms(config, events, (eventName) =>
-      [null, exePath].map((path) =>
-        // An installed exec form proves its CLI accepted it, whatever the probe now reports.
-        getManagedEventHook(eventName, scriptPath, this.options.settings, path, { execForm: true })
-      )
+      getInstalledManagedEventHookForms(eventName, scriptPath, this.options.settings, exePath)
     )
     const presentCount = matchedForms.length
     const managedHooksPresent = presentCount > 0
@@ -158,8 +159,9 @@ export class ClaudeHookService {
       detail = `Managed hook missing for events: ${missing.join(', ')}`
     }
     const status = { agent: this.options.agent, state, configPath, managedHooksPresent, detail }
+    const exeRegistered = matchedForms.some((form) => form > 0)
     return this.usesWindowsEntry
-      ? getWindowsClaudeHookFileStatus(status, scriptPath, matchedForms.includes(1))
+      ? getWindowsClaudeHookFileStatus(status, scriptPath, exeRegistered)
       : status
   }
 
@@ -297,11 +299,8 @@ export class ClaudeHookService {
     if (configDir === undefined) {
       removeClaudeHookPlugin(this.options.agent)
     }
-    const refused = refuseProfileAtDefaultHome(this.options, configDir)
-    const configPath = getConfigPath(this.options.settings, configDir)
-    const config = refused ? null : readHooksJson(configPath)
+    const { refused, configPath, config } = readProfileHooks(this.options, configDir)
     if (!config) {
-      // A profile resolving to the default home is refused before its hooks are read.
       return refused ?? this.unparsableSettings(configPath)
     }
     const { config: hooksRemoved, changed: hooksChanged } = removeManagedHooks(

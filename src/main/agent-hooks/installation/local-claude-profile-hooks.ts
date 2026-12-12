@@ -48,7 +48,7 @@ export async function removeClaudeProfileHooks(
   const results: AgentHookInstallStatus[] = []
   for (const configDirectory of configDirectories) {
     try {
-      results.push(await entry[1](configDirectory))
+      results.push(await entry[1]({ configDirectory }))
     } catch (error) {
       results.push(errorStatus('claude', error))
     }

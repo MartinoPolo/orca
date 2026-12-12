@@ -41,7 +41,6 @@ function registerTabMoveListener(): {
       ui: {
         onBrowserPageTabShortcut: subscribe,
         onCloseActiveTab: subscribe,
-        onCloseFloatingItem: subscribe,
         onMoveTabFromBrowserGuest,
         onSelectFloatingIndex: subscribe,
         onSwitchRecentTab: subscribe

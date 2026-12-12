@@ -13,3 +13,13 @@ export function isRepoInsideWorkProjectsFolder(
   }
   return isPathInsideOrEqual(folder, repo.path)
 }
+
+/** A repository added inside the work folder becomes a work project unless it already chose. */
+export function applyWorkProjectsFolderDefault(
+  repo: Repo,
+  workProjectsFolder: string | undefined
+): void {
+  if (repo.workProject === undefined && isRepoInsideWorkProjectsFolder(repo, workProjectsFolder)) {
+    repo.workProject = true
+  }
+}

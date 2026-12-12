@@ -10,6 +10,7 @@ import {
   AgentRowSessionAttentionMenu,
   AgentRowSessionMarkers
 } from '@/attention/agent-row-session-attention'
+import { useIsInAgentRowMenuScope } from '@/components/sidebar/workspace-actions/context-menu/agent-row-menu-target'
 import type { DashboardAgentRow } from './rows/dashboard-agent-row'
 
 /** Binds a dashboard agent row to its session's attention styling, markers, and context menu. */
@@ -21,7 +22,9 @@ export function useDashboardAgentRowSessionAttention(
 ) {
   const attention = useAgentRowSessionAttention(agent, dotState, isUnvisited)
   const rowRef = useRef<HTMLDivElement | null>(null)
+  const inRowMenuScope = useIsInAgentRowMenuScope()
   return {
+    attention,
     metadataClass: sessionAttentionMetadataClass(attention.tone),
     surfaceClass: sessionAttentionSurfaceClass(attention.tone, attention.unread),
     rowProps: {
@@ -42,6 +45,7 @@ export function useDashboardAgentRowSessionAttention(
         sessionName={sessionName}
         attention={attention}
         triggerRef={rowRef}
+        ownedByRowMenu={inRowMenuScope}
       >
         {row}
       </AgentRowSessionAttentionMenu>

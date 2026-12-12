@@ -1,4 +1,7 @@
-import type { AgentListStatus as ActivityThreadStatusId } from '../../../../../shared/agent-status/presentation/agent-list-status'
+import {
+  agentListStatusNeedsYou,
+  type AgentListStatus as ActivityThreadStatusId
+} from '../../../../../shared/agent-status/presentation/agent-list-status'
 import { formatAgentTypeLabel } from '../../../../../shared/agent-status/presentation/agent-type-label'
 import { getAgentRowPrimaryText } from '../../../../../shared/agent-status/presentation/agent-row-primary-text'
 import { showsAgentToolPreview } from '../../../../../shared/agent-status/presentation/agent-row-tool-preview'
@@ -273,7 +276,7 @@ export function activityThreadRowCopy(
   if (thread.migrationUnsupportedPtyId !== undefined) {
     return migrationNoticeRowCopy({ taskTitle, workspaceLabel, renderedPreview })
   }
-  const needsAttention = state === 'waiting' || state === 'blocked' || state === 'permission'
+  const needsAttention = agentListStatusNeedsYou(state)
   if (
     state !== 'unverifiable' &&
     renderedPreview &&
