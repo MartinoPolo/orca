@@ -4,6 +4,7 @@ import { useNativeChatMobileHoldNotice } from '../host-access/use-native-chat-mo
 import { forwardRef, useCallback, useState, useRef } from 'react'
 import { useNativeChatComposerInterrupt } from './submit/use-native-chat-composer-interrupt'
 import { useNativeChatContextUsageSummary } from '../usage/use-native-chat-context-usage-summary'
+import { NativeChatCodexStatusFooter } from '../status-footer/NativeChatCodexStatusFooter'
 import { useNativeChatDraft } from '../drafts/use-native-chat-draft'
 import { useNativeChatDraftEvents } from './editor/use-native-chat-draft-events'
 import { useNativeChatComposerRecall } from '../drafts/use-native-chat-composer-recall'
@@ -359,21 +360,25 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       flushPendingAttachments: attachments.flushPendingAttachments
     })
 
-    const workspace = { terminalTabId, structuredTransport, isWorking, statusFooter }
+    const codex =
+      agent === 'codex' && structuredTransport && !editSession && !launchPrompt
+        ? {
+            paneKey,
+            usage: contextUsageSummary,
+            onOpenUsage: structuredTransport.accountUsage?.open
+          }
+        : null
+    const footer = codex ? <NativeChatCodexStatusFooter {...codex} /> : statusFooter
+    const workspace = { terminalTabId, structuredTransport, isWorking, statusFooter: footer }
     const workspaceFooter =
       editSession || launchPrompt ? undefined : <NativeChatComposerWorkspace {...workspace} />
     return (
       <div ref={root} data-native-chat-composer-scope={draftScopeKey}>
         <NativeChatComposerRoomProvider mentions={mentions}>
           <NativeChatComposerField
-            draftScopeKey={draftScopeKey}
+            {...{ draftScopeKey, textareaRef, sideChat }}
             positionTarget={editSession ? undefined : terminalTabId}
-            textareaRef={textareaRef}
-            sideChat={sideChat}
-            draft={draft}
-            disabled={disabled}
-            hasPty={hasPty}
-            canSend={canSend}
+            {...{ draft, disabled, hasPty, canSend }}
             placeholderHint={unavailableHint}
             idleHint={afterStop ? undefined : mentions.hint}
             autocomplete={autocomplete}
@@ -384,10 +389,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             numberImages={Boolean(structuredTransport)}
             attachmentEnvironmentId={structuredTransport?.runtimeEnvironmentId ?? undefined}
             {...sendButton}
-            isWorking={isWorking}
-            isStopping={isStopping}
-            afterStop={afterStop}
-            attachDisabled={attachDisabled}
+            {...{ isWorking, isStopping, afterStop, attachDisabled }}
             {...nativeChatDictationFieldProps(dictation)}
             imeEnterGesture={imeEnterGesture}
             {...draftEvents}
@@ -406,7 +408,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
             onStop={interrupt}
             sessionOptionsSurface={sessionOptions.surface}
             sessionOptionsSnapshot={sessionOptions.snapshot}
-            contextUsage={contextUsageSummary}
+            contextUsage={codex ? null : contextUsageSummary}
             sessionOptionsPickerRequest={structuredTransport?.optionPickerRequest ?? null}
             agent={agent}
             launchPrompt={launchPrompt}

@@ -31,7 +31,7 @@ import { MobileNativeChatComposerSendSlot } from './delivery/MobileNativeChatCom
 import { useMobileNativeChatComposerSend } from './delivery/use-mobile-native-chat-composer-send'
 import { MobileNativeChatEditActions } from './field/MobileNativeChatEditActions'
 import {
-  MobileNativeChatContextLimitLine,
+  MobileNativeChatContextLine,
   mobileNativeChatContextNearLimit
 } from './commands/MobileNativeChatContextUsage'
 import { mobileNativeChatComposerModes } from './commands/mobile-native-chat-composer-modes'
@@ -249,6 +249,7 @@ export function MobileNativeChatComposer({
     />
   ) : null
   const micLive = micActive || micStarting === true || micProcessing === true
+  const codexFooter = !editSession && structured !== null && agent === 'codex'
   const dictationFailed = useMobileNativeChatDictationFailed()
   // Idle and empty, the composer is one pill; focus, a draft, an attachment, an open picker or a context warning keeps it whole.
   const collapsed =
@@ -284,7 +285,7 @@ export function MobileNativeChatComposer({
             style={[styles.barContent, collapsed && styles.barContentPill]}
             onLayout={collapse.onContentLayout}
           >
-            {collapsed ? null : <MobileNativeChatContextLimitLine {...modes.context} />}
+            {collapsed || codexFooter ? null : <MobileNativeChatContextLine {...modes.context} />}
             <MobileNativeChatComposerAttachments
               images={attachments}
               files={files}
@@ -378,19 +379,8 @@ export function MobileNativeChatComposer({
                 />
               ) : (
                 <MobileNativeChatComposerSendSlot
-                  {...{
-                    fieldRef,
-                    value,
-                    draftScopeKey,
-                    attachmentCount,
-                    structured,
-                    agent,
-                    followUp,
-                    canSend,
-                    sending,
-                    stop,
-                    mic
-                  }}
+                  {...{ fieldRef, value, draftScopeKey, attachmentCount }}
+                  {...{ structured, agent, followUp, canSend, sending, stop, mic }}
                   micLive={micLive}
                   snapshot={sessionOptions?.controller.snapshot}
                   steerHead={headChord}
@@ -404,7 +394,15 @@ export function MobileNativeChatComposer({
             </View>
           </View>
         </Animated.View>
-        {editSession ? null : <MobileChatStatusFooter />}
+        {codexFooter ? (
+          <MobileNativeChatContextLine
+            {...modes.context}
+            showReadout
+            onOpenUsage={orca.openUsage}
+          />
+        ) : editSession ? null : (
+          <MobileChatStatusFooter />
+        )}
         {editSession ? null : <MobileSlackMirrorItem />}
       </View>
     </View>

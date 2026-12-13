@@ -17,7 +17,6 @@ import {
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 
-/** Below this share used, context is not worth a line in the composer. */
 const NEAR_LIMIT_PERCENTAGE = 80
 const RING_SIZE = 16
 const RING_STROKE = 2
@@ -45,22 +44,27 @@ function contextTint(percentage: number, colors: MobilePalette): string {
       : colors.textSecondary
 }
 
-/** The composer's one context line, shown only near the window's end; the options sheet has the rest. */
-export const MobileNativeChatContextLimitLine = memo(function MobileNativeChatContextLimitLine({
+export const MobileNativeChatContextLine = memo(function MobileNativeChatContextLine({
   usage,
-  onCompact
-}: MobileNativeChatContext): React.JSX.Element | null {
+  onCompact,
+  showReadout,
+  onOpenUsage
+}: MobileNativeChatContext & {
+  showReadout?: boolean
+  onOpenUsage?: () => void
+}): React.JSX.Element | null {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  if (!usage || !mobileNativeChatContextNearLimit(usage)) {
+  const nearLimit = mobileNativeChatContextNearLimit(usage)
+  if (!usage || (!nearLimit && !showReadout)) {
     return null
   }
-  const { filled } = contextUsageRingReadout(usage)
+  const { filled, used, window } = contextUsageRingReadout(usage)
   const tint = contextTint(usage.percentage, colors)
   const left = String(Math.max(0, 100 - Math.round(filled)))
   return (
-    <View style={styles.line} testID="native-chat-context-usage">
+    <View style={[styles.line, showReadout && styles.footer]} testID="native-chat-context-usage">
       <Svg
         width={RING_SIZE}
         height={RING_SIZE}
@@ -89,17 +93,38 @@ export const MobileNativeChatContextLimitLine = memo(function MobileNativeChatCo
           strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
         />
       </Svg>
-      <Text style={[styles.lineText, { color: tint }]} numberOfLines={1}>
-        {t('chat.contextUsage.left', '{{percent}}% context left', { percent: left })}
+      <Text
+        style={[
+          styles.lineText,
+          showReadout && styles.readout,
+          { color: showReadout ? colors.textSecondary : tint }
+        ]}
+      >
+        {showReadout
+          ? `${t('chat.contextUsage.title', 'Context')} ${usage.estimated ? '≈' : ''}${used}/${window} · ${Math.round(filled)}%`
+          : t('chat.contextUsage.left', '{{percent}}% context left', { percent: left })}
       </Text>
-      {onCompact ? (
+      {onOpenUsage ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('components.native-chat.usage.title', 'Codex usage')}
+          hitSlop={HIT_SLOP}
+          onPress={onOpenUsage}
+          style={({ pressed }) => pressed && pressedStyle}
+        >
+          <Text style={[styles.compact, styles.readout]}>{t('home.tabs.usage', 'Usage')}</Text>
+        </Pressable>
+      ) : null}
+      {nearLimit && onCompact ? (
         <Pressable
           accessibilityRole="button"
           hitSlop={HIT_SLOP}
           onPress={onCompact}
           style={({ pressed }) => pressed && pressedStyle}
         >
-          <Text style={styles.compact}>{t('chat.contextUsage.compact', 'Compact')}</Text>
+          <Text style={[styles.compact, showReadout && styles.readout]}>
+            {t('chat.contextUsage.compact', 'Compact')}
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -173,6 +198,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: typography.bodySize,
     fontWeight: '500'
   },
+  footer: { marginTop: spacing.xs, marginBottom: 0, paddingHorizontal: spacing.md },
+  readout: { fontSize: typography.metaSize, fontVariant: ['tabular-nums'] },
   compact: {
     color: colors.accentBlue,
     fontSize: typography.bodySize,

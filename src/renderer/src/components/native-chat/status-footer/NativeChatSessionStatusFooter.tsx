@@ -1,5 +1,4 @@
-import { toast } from 'sonner'
-import { useTranslate } from '@/i18n/use-translate'
+import { useCopySessionId } from './use-copy-session-id'
 import { useNow } from '@/lib/window-activity/use-now'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
@@ -17,7 +16,7 @@ export function NativeChatSessionStatusFooter({
   paneKey: string
   fileLinkContext: NativeChatFileLinkContext | null
 }): React.JSX.Element | null {
-  const t = useTranslate()
+  const copySessionId = useCopySessionId()
   const status = useNativeChatSessionStatus(paneKey)
   const nowMs = useNow(60_000, status !== undefined)
   if (!status) {
@@ -36,20 +35,12 @@ export function NativeChatSessionStatusFooter({
             onOpenFailure: (failure) => showFileLinkOpenFailureToast(questionsPath, failure)
           })
       : undefined
-  const onCopySessionId = async (): Promise<void> => {
-    try {
-      await window.api.ui.writeClipboardText(status.sessionId)
-      toast.success(t('components.native-chat.copyMessage.copied', 'Copied'))
-    } catch {
-      toast.error(t('components.native-chat.composerWorkspace.copyFailed', 'Failed to copy'))
-    }
-  }
   return (
     <NativeChatSessionStatusLine
       status={status}
       nowMs={nowMs}
       onOpenQuestions={onOpenQuestions}
-      onCopySessionId={() => void onCopySessionId()}
+      onCopySessionId={() => void copySessionId(status.sessionId)}
       onOpenUsage={() => openAppHttpLink(CLAUDE_USAGE_URL, { destination: 'system' })}
     />
   )

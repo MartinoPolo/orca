@@ -94,9 +94,11 @@ function ContextUsageRowList({
 
 /** Composer ring for context-window usage; hover, click, tap, or Enter shows the provider's breakdown. */
 export function NativeChatContextUsageRing({
-  usage
+  usage,
+  showReadout = false
 }: {
   usage: NativeChatContextUsageSummary
+  showReadout?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const { filled, critical, used, window } = contextUsageRingReadout(usage)
@@ -134,7 +136,11 @@ export function NativeChatContextUsageRing({
             data-native-chat-context-usage={usage.percentage}
             data-native-chat-context-usage-estimated={usage.estimated ? 'true' : undefined}
             className={cn(
-              'flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11',
+              'flex items-center justify-center rounded-md outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring',
+              showReadout
+                ? 'min-h-6 gap-1.5 px-1 text-xs tabular-nums pointer-coarse:min-h-11'
+                : 'size-7 text-muted-foreground pointer-coarse:size-11',
+              showReadout && !critical && filled >= 80 && 'text-chat-warning',
               critical && 'text-destructive'
             )}
             // A read-only readout: clicking it must not pull focus out of the composer.
@@ -173,6 +179,18 @@ export function NativeChatContextUsageRing({
                 strokeDashoffset={RING_CIRCUMFERENCE * (1 - filled / 100)}
               />
             </svg>
+            {showReadout ? (
+              <>
+                <span className="hidden @sm:inline">
+                  {t('components.native-chat.contextUsage.title', 'Context')}
+                </span>
+                <span>
+                  {usage.estimated ? '≈' : ''}
+                  {used}/{window}
+                </span>
+                <span>{Math.round(filled)}%</span>
+              </>
+            ) : null}
           </button>
         </PopoverTrigger>
         <PopoverContent

@@ -109,6 +109,7 @@ export function useMobileNativeChatOrcaCommands(input: {
   return {
     catalog,
     consume,
+    openUsage: accountUsage ? () => setUsageOpenFor(accountUsage) : undefined,
     onPickCommand: (token: string): void => forgetMobileNativeChatSkillOrigin(sendSurfaceId, token),
     /** A picked desktop-only row inserts nothing and says why, as Send does. */
     refusesPick: (token: string): boolean =>
