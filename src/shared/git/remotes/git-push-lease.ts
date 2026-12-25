@@ -60,14 +60,17 @@ export async function captureGitAmendPushLease(
     let pushTarget = explicitTarget
     if (!pushTarget) {
       const configured = await resolveConfiguredGitPushTarget(runGit)
-      if (configured) {
+      if (configured.kind === 'rejected') {
+        return undefined
+      }
+      if (configured.kind === 'target') {
         pushTarget = {
           remoteName: configured.remote,
           branchName: configured.refspec.slice('HEAD:'.length)
         }
       } else {
         const { stdout: branch } = await runGit(['symbolic-ref', '--quiet', '--short', 'HEAD'])
-        pushTarget = { remoteName: 'origin', branchName: branch.trim() }
+        pushTarget = { remoteName: configured.remote ?? 'origin', branchName: branch.trim() }
       }
     }
     assertValidGitPushTarget(pushTarget)

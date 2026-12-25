@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { Folder, GitBranch, GitCommitHorizontal, Server } from 'lucide-react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { usePublishedMachineName } from '@/components/machine-identity/use-published-machine-name'
+import { useRuntimeHostStatusSelector } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { getWorktreeGitIdentityDisplay } from '../../../../../../shared/worktree/row-display/git-identity-display'
 import { parseExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
@@ -25,15 +26,12 @@ export function NativeChatComposerWorkspace({
   terminalTabId,
   structuredTransport,
   pendingCreationId,
-  isWorking = false,
-  statusFooter
+  isWorking = false
 }: {
   terminalTabId: string
   pendingCreationId?: string
   structuredTransport?: NativeChatComposerWorkspaceTarget
   isWorking?: boolean
-  /** A row rendered above this one, such as the session status line. */
-  statusFooter?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const { worktreeId, runtimeEnvironmentId } = structuredTransport ?? {}
@@ -61,6 +59,15 @@ export function NativeChatComposerWorkspace({
     branch,
     head
   } = useAppStore(useShallow(selector))
+  const parsedHost = hostId ? parseExecutionHostId(hostId) : null
+  const probedMachineName = useRuntimeHostStatusSelector(
+    parsedHost?.kind === 'runtime' ? parsedHost.environmentId : null,
+    (entry) => entry?.status?.machineName?.trim() || null
+  )
+  const displayedMachine =
+    parsedHost?.kind === 'runtime' && machine === parsedHost.environmentId
+      ? (probedMachineName ?? machine)
+      : machine
 
   const identity = getWorktreeGitIdentityDisplay({ branch, head })
   const label =
@@ -127,93 +134,90 @@ export function NativeChatComposerWorkspace({
     ) : null
 
   return (
-    <>
-      {statusFooter}
-      <div className="@container mt-1 flex h-5.5 shrink-0 min-w-0 items-center gap-1.5 px-3 text-2xs text-chat-foreground-faint">
-        {hostId && (
-          <span
-            className={
-              identity
-                ? 'hidden min-w-0 max-w-40 shrink items-center gap-1 @lg:flex'
-                : 'hidden min-w-0 max-w-40 shrink items-center gap-1 @sm:flex'
-            }
-          >
-            <Server className="size-3 shrink-0" aria-hidden />
-            {hostId === 'local' ? (
-              <LocalMachineName name={machine ?? ''} />
-            ) : (
-              <span className={FOOTER_TEXT} title={machine}>
-                {machine}
-              </span>
-            )}
-          </span>
-        )}
-        {checkout && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className={
-                  identity
-                    ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'
-                    : 'h-5.5 min-w-0 max-w-56 shrink justify-start'
-                }
-                aria-label={t(
-                  'components.native-chat.composerWorkspace.copyIdentity',
-                  'Copy {{value0}}',
-                  { value0: checkout }
-                )}
-                onClick={() => void copyValue(checkout)}
-              >
-                <Folder className="size-3" aria-hidden />
-                <span className={FOOTER_TEXT}>{checkout}</span>
-                {kindLabel && (
-                  <span
-                    className={`${FOOTER_TEXT} max-w-[max(0px,calc(100%_-_var(--spacing)*5))] shrink-0 font-normal text-chat-foreground-faint`}
-                  >
-                    · {kindLabel}
-                  </span>
-                )}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>
-              {path}
-            </TooltipContent>
-          </Tooltip>
-        )}
-        <NativeChatSlackMirrorItem />
-        {identity && (
-          <div className="flex min-w-[min(100%,calc(var(--spacing)*18))] flex-1 items-center">
-            {identity.kind === 'branch' &&
-            rowWorktreeId &&
-            repoId &&
-            hostId &&
-            path &&
-            // Direct SSH ids aren't served by the git switch route; those keep click-to-copy.
-            parseExecutionHostId(hostId)?.kind !== 'ssh' ? (
-              <NativeChatComposerBranchPicker
-                worktreeId={rowWorktreeId}
-                worktreePath={path}
-                hostId={hostId}
-                repoId={repoId}
-                branch={identity.branchName}
-                turnActive={isWorking}
-                textClassName={FOOTER_TEXT}
-                onCopyBranch={() => void copyValue(identity.branchName)}
-                fallback={copyIdentityButton}
-              />
-            ) : (
-              copyIdentityButton
-            )}
-          </div>
-        )}
-        <span className="ml-auto flex min-w-0 shrink items-center empty:hidden">
-          <NativeChatAntigravityAuthChip textClassName={FOOTER_TEXT} />
+    <div className="@container mt-1 flex h-5.5 shrink-0 min-w-0 items-center gap-1.5 px-3 text-2xs text-chat-foreground-faint">
+      {hostId && (
+        <span
+          className={
+            identity
+              ? 'hidden min-w-0 max-w-40 shrink items-center gap-1 @lg:flex'
+              : 'hidden min-w-0 max-w-40 shrink items-center gap-1 @sm:flex'
+          }
+        >
+          <Server className="size-3 shrink-0" aria-hidden />
+          {hostId === 'local' ? (
+            <LocalMachineName name={displayedMachine ?? ''} />
+          ) : (
+            <span className={FOOTER_TEXT} title={displayedMachine}>
+              {displayedMachine}
+            </span>
+          )}
         </span>
-      </div>
-    </>
+      )}
+      {checkout && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className={
+                identity
+                  ? 'hidden h-5.5 min-w-0 max-w-56 shrink justify-start @sm:flex'
+                  : 'h-5.5 min-w-0 max-w-56 shrink justify-start'
+              }
+              aria-label={t(
+                'components.native-chat.composerWorkspace.copyIdentity',
+                'Copy {{value0}}',
+                { value0: checkout }
+              )}
+              onClick={() => void copyValue(checkout)}
+            >
+              <Folder className="size-3" aria-hidden />
+              <span className={FOOTER_TEXT}>{checkout}</span>
+              {kindLabel && (
+                <span
+                  className={`${FOOTER_TEXT} max-w-[max(0px,calc(100%_-_var(--spacing)*5))] shrink-0 font-normal text-chat-foreground-faint`}
+                >
+                  · {kindLabel}
+                </span>
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={4}>
+            {path}
+          </TooltipContent>
+        </Tooltip>
+      )}
+      <NativeChatSlackMirrorItem />
+      {identity && (
+        <div className="flex min-w-[min(100%,calc(var(--spacing)*18))] flex-1 items-center">
+          {identity.kind === 'branch' &&
+          rowWorktreeId &&
+          repoId &&
+          hostId &&
+          path &&
+          // Direct SSH ids aren't served by the git switch route; those keep click-to-copy.
+          parseExecutionHostId(hostId)?.kind !== 'ssh' ? (
+            <NativeChatComposerBranchPicker
+              worktreeId={rowWorktreeId}
+              worktreePath={path}
+              hostId={hostId}
+              repoId={repoId}
+              branch={identity.branchName}
+              turnActive={isWorking}
+              textClassName={FOOTER_TEXT}
+              onCopyBranch={() => void copyValue(identity.branchName)}
+              fallback={copyIdentityButton}
+            />
+          ) : (
+            copyIdentityButton
+          )}
+        </div>
+      )}
+      <span className="ml-auto flex min-w-0 shrink items-center empty:hidden">
+        <NativeChatAntigravityAuthChip textClassName={FOOTER_TEXT} />
+      </span>
+    </div>
   )
 }
 

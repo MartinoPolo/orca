@@ -14,6 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import {
   isWorkProjectPriorityRaised,
   WORK_PROJECT_PRIORITY_SHIFT
@@ -61,7 +62,7 @@ export function ActivityWorkPriorityToggle(): React.JSX.Element {
   const workProjectPriorityRaised = useAppStore((state) =>
     isWorkProjectPriorityRaised(state.settings)
   )
-  const updateSettings = useAppStore((state) => state.updateSettings)
+  const { updateSettings } = appStoreActions
   const explanation = workProjectPriorityRaised
     ? t(
         'sessionAttention.workSwitch.raised',

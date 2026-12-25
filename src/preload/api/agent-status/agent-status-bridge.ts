@@ -1,6 +1,5 @@
 import { ipcRenderer } from 'electron'
 import type {
-  AgentStatusCacheIdentity,
   AgentStatusClearIpcPayload,
   AgentStatusIpcPayload,
   MigrationUnsupportedPtyEntry
@@ -81,12 +80,6 @@ export const agentStatusApi = {
     ipcRenderer.invoke('agentSessionStatus:getSnapshot'),
   drop: (paneKey: string): void => {
     ipcRenderer.send('agentStatus:drop', paneKey)
-  },
-  dropPersisted: (identity: AgentStatusCacheIdentity): void => {
-    ipcRenderer.send('agentStatus:dropPersisted', identity)
-  },
-  dropPersistedBatch: (identities: readonly AgentStatusCacheIdentity[]): void => {
-    ipcRenderer.send('agentStatus:dropPersistedBatch', identities)
   },
   publishListVerdicts: (update: AgentListVerdictUpdate | null): void => {
     ipcRenderer.send('agentStatus:listVerdicts', update)

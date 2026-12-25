@@ -7,6 +7,7 @@ import {
 } from '../../../../shared/keybindings/types'
 import { shortcutPlatform } from '../../app-shell/chrome/app-window-chrome'
 import type { ShortcutDispatchInput } from '../../lib/app-commands/app-command-handlers'
+import { dispatchLazyAppActions } from './global-keybinding-fast-path'
 
 /** A bound tab move also runs from editable and floating-terminal targets; floating-panel chords still win. */
 export function dispatchTabMoveShortcut(
@@ -14,12 +15,13 @@ export function dispatchTabMoveShortcut(
   keybindings: KeybindingOverrides | undefined,
   matchOptions: KeybindingMatchOptions,
   matchShortcut: (actionId: KeybindingActionId) => boolean,
-  handlers: ReadonlyMap<KeybindingActionId, () => boolean>
+  buildHandlers: () => ReadonlyMap<KeybindingActionId, () => boolean>
 ): boolean {
-  return TAB_MOVE_ACTION_IDS.some(
+  return dispatchLazyAppActions<KeybindingActionId>(
+    TAB_MOVE_ACTION_IDS,
     (actionId) =>
       matchShortcut(actionId) &&
-      !floatingWorkspacePanelClaimsChord(input, shortcutPlatform, keybindings, matchOptions) &&
-      handlers.get(actionId)?.() === true
+      !floatingWorkspacePanelClaimsChord(input, shortcutPlatform, keybindings, matchOptions),
+    buildHandlers
   )
 }

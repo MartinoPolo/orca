@@ -46,13 +46,6 @@ export function SectionHeader({
           onClick={onToggle}
           aria-expanded={!isCollapsed}
         >
-          <ChevronDown
-            className={cn(
-              'size-3.5 shrink-0 transition-transform',
-              isCollapsed && '-rotate-90',
-              muted && 'text-muted-foreground'
-            )}
-          />
           <span
             className={cn(
               'min-w-0 flex-1 text-xs uppercase tracking-wider group-hover/section:text-accent-foreground',
@@ -67,6 +60,13 @@ export function SectionHeader({
               <span className="shrink-0 text-[11px] font-medium tabular-nums" title={countTitle}>
                 {count}
               </span>
+              <ChevronDown
+                className={cn(
+                  'size-3.5 shrink-0 transition-transform',
+                  isCollapsed && '-rotate-90',
+                  muted && 'text-muted-foreground'
+                )}
+              />
             </span>
             {conflictCount > 0 && (
               <span className="block truncate text-[11px] font-medium text-destructive/80">

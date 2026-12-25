@@ -4,6 +4,7 @@ import {
   type AgentSessionStatusChange,
   type AgentSessionStatusFile
 } from '../../../shared/agent-status-file/agent-status-file'
+import type { TabListRef } from '../../bots/team-share/teammate-rules'
 import type { AgentHookServer } from '../server/agent-hook-server'
 import { watchAgentSessionStatusFile } from './agent-session-status-file-watch'
 
@@ -17,15 +18,19 @@ type StatusRowSource = Pick<
 >
 
 type SessionTabsRepublisher = {
-  getTerminalWorktreeIdForPaneKey(paneKey: string): string | null
-  touchMobileSessionTabsForWorktree(worktreeId: string): void
+  getStatusTabList(identity: { paneKey: string }): TabListRef | null
+  touchSessionTabList(list: TabListRef, options?: { statusPaneKeys?: readonly string[] }): void
 }
 
 const statusByPaneKey = new Map<string, AgentSessionStatusFile>()
 const changeListeners = new Set<(change: AgentSessionStatusChange) => void>()
 
-export function readAgentSessionStatus(paneKey: string): AgentSessionStatusFile | undefined {
-  return statusByPaneKey.get(paneKey)
+/** Spread into a projected tab, so a pane without status carries no key at all. */
+export function agentSessionStatusFields(paneKey: string): {
+  sessionStatus?: AgentSessionStatusFile
+} {
+  const sessionStatus = statusByPaneKey.get(paneKey)
+  return sessionStatus ? { sessionStatus } : {}
 }
 
 export function readAgentSessionStatusSnapshot(): AgentSessionStatusChange[] {
@@ -80,9 +85,9 @@ export function installAgentSessionStatusFiles(
       return
     }
     const runtime = getRuntime()
-    const worktreeId = runtime?.getTerminalWorktreeIdForPaneKey(paneKey)
-    if (worktreeId) {
-      runtime?.touchMobileSessionTabsForWorktree(worktreeId)
+    const list = runtime?.getStatusTabList({ paneKey })
+    if (list) {
+      runtime?.touchSessionTabList(list, { statusPaneKeys: [paneKey] })
     }
     for (const listener of changeListeners) {
       try {

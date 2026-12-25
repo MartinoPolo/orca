@@ -37,7 +37,6 @@ function setup() {
       activeWorktree: null,
       activeWorktreeId: 'worktree',
       beginGitBranchCompareRequest: vi.fn(),
-      commitMessage: '',
       compareBaseRef: null,
       operationStore: getWorktreeOperationStore('worktree', null, undefined),
       refreshActiveGitStatusAfterMutation: vi.fn(async () => {}),

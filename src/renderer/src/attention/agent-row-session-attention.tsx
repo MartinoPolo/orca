@@ -1,8 +1,12 @@
 import React from 'react'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import type { AgentRowSessionAttention } from './use-agent-row-session-attention'
+import { Bell, BellOff } from 'lucide-react'
+import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu'
+import { useTranslate } from '@/i18n/use-translate'
 import {
   SessionAttentionContextMenu,
+  SessionAttentionMenuItems,
   SessionPriorityBadge,
   SessionSavedMarker,
   SessionUnreadDot
@@ -19,7 +23,7 @@ export function AgentRowSessionMarkers({
   attention: AgentRowSessionAttention
   className?: string
 }): React.JSX.Element | null {
-  const acknowledgeAgents = useAppStore((state) => state.acknowledgeAgents)
+  const { acknowledgeAgents } = appStoreActions
   if (!attention.isSession) {
     return null
   }
@@ -43,19 +47,20 @@ export function AgentRowSessionAttentionMenu({
   sessionName,
   attention,
   triggerRef,
+  ownedByRowMenu = false,
   children
 }: {
   paneKey: string
   sessionName: string
   attention: AgentRowSessionAttention
   triggerRef: React.RefObject<HTMLElement | null>
+  /** A workspace card's agent row menu already carries these items (`AgentRowSessionAttentionItems`). */
+  ownedByRowMenu?: boolean
   children: React.ReactElement
 }): React.JSX.Element {
-  const setSessionPriority = useAppStore((state) => state.setSessionPriority)
-  const setSessionSavedMarker = useAppStore((state) => state.setSessionSavedMarker)
-  const acknowledgeAgents = useAppStore((state) => state.acknowledgeAgents)
-  const unacknowledgeAgents = useAppStore((state) => state.unacknowledgeAgents)
-  if (!attention.isSession) {
+  const { setSessionPriority, setSessionSavedMarker, acknowledgeAgents, unacknowledgeAgents } =
+    appStoreActions
+  if (!attention.isSession || ownedByRowMenu) {
     return children
   }
   return (
@@ -73,6 +78,45 @@ export function AgentRowSessionAttentionMenu({
     >
       {children}
     </SessionAttentionContextMenu>
+  )
+}
+
+/** The session items a workspace card's agent row menu adds after the row's own actions. */
+export function AgentRowSessionAttentionItems({
+  paneKey,
+  attention
+}: {
+  paneKey: string
+  attention: AgentRowSessionAttention
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const { setSessionPriority, setSessionSavedMarker, acknowledgeAgents, unacknowledgeAgents } =
+    appStoreActions
+  if (!attention.isSession) {
+    return null
+  }
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <SessionAttentionMenuItems
+        menuKind="dropdown"
+        sessionIdentity={attention.sessionIdentity}
+        priority={attention.priority}
+        savedColor={attention.savedColor}
+        onPriorityChange={setSessionPriority}
+        onSavedColorChange={setSessionSavedMarker}
+      />
+      <DropdownMenuItem
+        onSelect={() =>
+          attention.unread ? acknowledgeAgents([paneKey]) : unacknowledgeAgents([paneKey])
+        }
+      >
+        {attention.unread ? <BellOff /> : <Bell />}
+        {attention.unread
+          ? t('sessionAttention.contextMenu.markRead', 'Mark read')
+          : t('sessionAttention.contextMenu.markUnread', 'Mark unread')}
+      </DropdownMenuItem>
+    </>
   )
 }
 
